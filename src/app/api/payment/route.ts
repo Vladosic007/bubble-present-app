@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { computeFullTotal, FLOOR_FRACTION } from '@/lib/orderPricing';
 
 export async function POST(req: Request) {
   try {
@@ -8,12 +9,29 @@ export async function POST(req: Request) {
 
     // ВАЖНО: берём сумму из БАЗЫ, а не от клиента
     const { data: order, error: orderErr } = await supabaseAdmin
-      .from('orders').select('total').eq('id', orderId).single();
+      .from('orders').select('total, items, order_type').eq('id', orderId).single();
     if (orderErr || !order) {
       console.error('Заказ не найден:', orderId, orderErr);
       return NextResponse.json({ error: 'Заказ не найден' }, { status: 404 });
     }
     const amount = order.total;
+
+    // 🛡 НЕЗАВИСИМЫЙ ПОЛ: пересчитываем полную цену заказа из его позиций и
+    // не выпускаем платёж, если сумма заказа ниже 50% полной (максимум скидки — 50%).
+    // Ловит заниженный total любой природы (промокод с завышенным %, подмена в базе).
+    try {
+      let orderItems: any[] = [];
+      try { orderItems = typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []); } catch {}
+      const { full, unmatched } = await computeFullTotal(orderItems, order.order_type);
+      // Проверяем только когда смогли распознать все позиции (иначе не блокируем легитимный заказ)
+      if (unmatched.length === 0 && full > 0 && Number(amount) < full * FLOOR_FRACTION - 1) {
+        console.error(`🚨 Payment: заказ #${orderId} total=${amount}₽ ниже пола ${Math.round(full * FLOOR_FRACTION)}₽ (полная ${full}₽). Платёж заблокирован.`);
+        return NextResponse.json({ error: 'Сумма заказа некорректна. Собери заказ заново.' }, { status: 400 });
+      }
+    } catch (e) {
+      console.error('Payment floor-check error:', e);
+      // Страховка не должна ронять оплату легитимного заказа — пропускаем проверку при сбое.
+    }
 
     // === БОЕВОЙ РЕЖИМ ЮKASSA ===
     // (Тестовый режим владельца обрабатывается в /api/order/create и сюда не доходит.)

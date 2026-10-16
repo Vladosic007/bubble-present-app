@@ -123,9 +123,21 @@ async function calcTotal(
 
   const appliedPromo = promo && promoWasApplied ? { id: promo.id, used_count: promo.used_count || 0 } : null;
 
+  // 🛡 ЖЁСТКИЙ ПОЛ: итог не может быть ниже 50% от полной цены. Максимум скидки — 50%,
+  // чем бы она ни набиралась (промокод/уровень/коины/акция). Закрывает дыру с промокодом
+  // на завышенный процент (заказ за ~15% стоимости — кофейня в минус).
+  const floorTotal = Math.round(fullTotal * (1 - TOTAL_DISCOUNT_CAP_FRACTION));
+  const clamp = (t: number): number => {
+    if (t < floorTotal) {
+      console.warn(`calcTotal: итог ${t}₽ ниже пола ${floorTotal}₽ (полная ${fullTotal}₽) — поджимаю до пола. promo=${promo?.code || '-'}`);
+      return floorTotal;
+    }
+    return t;
+  };
+
   // Во время больших акций — ничего больше не стэкаем
   if (isBigPromo) {
-    return { total: subtotal, appliedPromo, levelDiscount: 0, coinsUsed: 0 };
+    return { total: clamp(subtotal), appliedPromo, levelDiscount: 0, coinsUsed: 0 };
   }
 
   // Уровневая скидка (всегда, по числу выпитых напитков с учётом бустера)
@@ -147,7 +159,7 @@ async function calcTotal(
   }
 
   const total = afterLevel - coinsUsed * COIN_REDEEM_VALUE;
-  return { total, appliedPromo, levelDiscount, coinsUsed };
+  return { total: clamp(total), appliedPromo, levelDiscount, coinsUsed };
 }
 
 function promoMatchesItem(appliesTo: string, slug: string | undefined, category: string | undefined, cleanName: string): boolean {

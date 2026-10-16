@@ -13,9 +13,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'missing fields' }, { status: 400 });
     }
 
+    // Процент скидки ограничиваем 1..50 — больше 50% не бывает (кофейня не работает в минус).
+    const pct = Math.round(Number(discount_percent));
+    if (!Number.isFinite(pct) || pct < 1 || pct > 50) {
+      return NextResponse.json({ error: 'bad_discount', message: 'Скидка промокода должна быть 1–50%' }, { status: 400 });
+    }
+
     const insertRow: any = {
       code,
-      discount_percent,
+      discount_percent: pct,
       usage_limit: usage_limit || null,
       applies_to: applies_to || null,        // null = на всё меню; "category:..." | "drink:..."
       valid_until: valid_until || null,      // null = бессрочно
