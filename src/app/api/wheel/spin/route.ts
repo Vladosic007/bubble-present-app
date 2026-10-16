@@ -51,8 +51,10 @@ export async function POST(req: Request) {
       validUntilISO = validUntil.toISOString();
       await supabaseAdmin.from('promocodes').insert({
         code: promoCode,
-        discount_percent: sector.discount,
-        applies_to: `category:${sector.category}`,
+        // Страховка: процент из рулетки тоже не выше 50% (джекпот = -50% на всё).
+        discount_percent: Math.min(sector.discount, 50),
+        // Пустая категория = промокод на всё меню (applies_to null)
+        applies_to: sector.category ? `category:${sector.category}` : null,
         usage_limit: 1,
         used_count: 0,
         is_active: true,

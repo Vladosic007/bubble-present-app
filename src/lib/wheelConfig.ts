@@ -6,8 +6,8 @@ export type WheelPrize =
   | { type: 'coins'; label: string; amount: number; emoji: string; color: string; weight: number };
 
 export const WHEEL_SECTORS: WheelPrize[] = [
-  // 🏆 Джекпот — напиток в подарок (100% скидка на категорию)
-  { type: 'promo', label: 'НАПИТОК В ПОДАРОК!', discount: 100, category: 'Бабл милк ти', emoji: '🏆', color: '#FFD700', weight: 1 },
+  // 🏆 Джекпот — −50% на ВЕСЬ заказ (category:'' = всё меню). Ровно в пол 50%, без дыры.
+  { type: 'promo', label: '−50% НА ВЕСЬ ЗАКАЗ!', discount: 50, category: '', emoji: '🏆', color: '#FFD700', weight: 1 },
 
   // ⚡ Крупные скидки −30%
   { type: 'promo', label: '−30% Бабл-ти',    discount: 30, category: 'Бабл милк ти', emoji: '⚡', color: '#FF00EE', weight: 5 },

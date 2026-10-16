@@ -231,7 +231,7 @@ export default function WheelPage() {
 
             <div className="w-full mt-[24px] bg-white/8 border border-white/12 rounded-[14px] p-[12px] text-center">
               <span className="text-white/70 font-['Arial'] font-bold text-[10px] leading-snug">
-                Промокоды на категории · Коины · Джекпот — напиток в подарок!<br/>
+                Промокоды на категории · Коины · Джекпот — −50% на весь заказ!<br/>
                 +1 спин за каждый заказ · 3 спина в ДР баблика
               </span>
             </div>
