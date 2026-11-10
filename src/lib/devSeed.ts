@@ -50,3 +50,9 @@ export const DEV_STORIES: Story[] = [
 export const DEV_COMBO_OF_DAY: ComboOfDay = {
   name: 'Таро + чизкейк', items: 'Таро M + чизкейк', price: 440, oldPrice: 520, discount: 15,
 };
+
+export type Dessert = { id: number; slug: string; name: string; price: number; image?: string };
+export const DEV_DESSERTS: Dessert[] = [
+  { id: 9001, slug: 'cheesecake-dessert', name: 'Чизкейк', price: 160 },
+  { id: 9002, slug: 'cookie', name: 'Печенье', price: 90 },
+];

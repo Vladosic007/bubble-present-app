@@ -43,9 +43,16 @@ export const useCartStore = create<CartState>()(
 
       setOrderType: (type) => set({ orderType: type }),
       
-      addItem: (item) => set((state) => ({ 
-        items: [...state.items, item] 
-      })),
+      // Одинаковые позиции (тот же cartItemId) сливаем в одну строку с количеством
+      addItem: (item) => set((state) => {
+        const idx = state.items.findIndex((i) => i.cartItemId === item.cartItemId);
+        if (idx >= 0) {
+          const items = [...state.items];
+          items[idx] = { ...items[idx], quantity: items[idx].quantity + (item.quantity || 1) };
+          return { items };
+        }
+        return { items: [...state.items, item] };
+      }),
       
       removeItem: (id) => set((state) => ({ 
         items: state.items.filter((i) => i.cartItemId !== id) 

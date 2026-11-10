@@ -58,7 +58,7 @@ export default function Home() {
   const quickAdd = (d: MenuDrink) => {
     const price = itemPrice(d, orderType, {});
     addItem({
-      cartItemId: `${d.slug}-M-cold-tapioca-${Date.now()}`,
+      cartItemId: `${d.slug}-M-cold-tapioca`,
       id: d.id as any,
       name: `${d.name} (M) (+ Холодный, Тапиока)`,
       price,
