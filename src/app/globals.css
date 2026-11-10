@@ -1,164 +1,123 @@
 @import "tailwindcss";
 
-/* === Запрет таскать картинки/иконки/SVG === */
-img, svg, picture, [draggable] {
-  -webkit-user-drag: none;
-  -khtml-user-drag: none;
-  -moz-user-drag: none;
-  -o-user-drag: none;
-  user-drag: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+/* ============================================================
+   bubble present — дизайн-система v2 (эталон: design-spec.md)
+   Палитра: баклажан/фиолет/лаванда/крем. Старый розовый убран.
+   ============================================================ */
+
+/* === Токены: СВЕТЛАЯ тема (основная) === */
+:root {
+  --c-base:#F4F0FB;        /* фон приложения (светлая лаванда) */
+  --c-surface:#FFFFFF;     /* карточки */
+  --c-tint:#EDE4F3;        /* превью картинок, светлые плашки, неактивные чипсы */
+  --c-ink:#2E2044;         /* основной текст (баклажан) */
+  --c-muted:#8A7FA0;       /* вторичный текст, подписи */
+  --c-accent:#5C4591;      /* кнопки, активные элементы */
+  --c-cream:#F2ECDE;       /* текст/иконки на акценте */
+  --c-lavender:#A98FD0;    /* иконки, звёзды */
+  --c-lav-soft:#D9CBED;    /* бордеры кружков, пустые чек-боксы */
+  --c-border:#E3DAEF;      /* тонкие границы */
+  --c-dark:#2E2044;        /* тёмные карточки (баннер «комбо дня») */
+  --c-star:#A98FD0;        /* звёзды на космо-фоне */
+  --c-star-opacity:0.5;
 }
 
-/* === Защита от двойного-тапа зума и pinch-zoom (iOS Safari) === */
-html, body {
-  touch-action: manipulation;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+/* === Токены: ТЁМНАЯ тема («космос», на переключателе) === */
+:root[data-theme="dark"] {
+  --c-base:#221733;
+  --c-surface:#31234A;
+  --c-tint:#3E2E5C;
+  --c-ink:#F2ECDE;
+  --c-muted:#A98FD0;
+  --c-accent:#8A6FD0;
+  --c-cream:#221733;
+  --c-lavender:#A98FD0;
+  --c-lav-soft:#5A4A7A;
+  --c-border:#3E2E5C;
+  --c-dark:#31234A;
+  --c-star:#8A6FD0;
+  --c-star-opacity:0.9;
 }
+
+/* === Проброс токенов в Tailwind (классы bg-*, text-*, border-*) === */
+@theme {
+  --color-base: var(--c-base);
+  --color-surface: var(--c-surface);
+  --color-tint: var(--c-tint);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-cream: var(--c-cream);
+  --color-lavender: var(--c-lavender);
+  --color-lav-soft: var(--c-lav-soft);
+  --color-brd: var(--c-border);
+  --color-dark: var(--c-dark);
+
+  --font-nunito: var(--font-nunito-var), "Nunito", system-ui, sans-serif;
+
+  --animate-stars-slow: cosmic-spin-slow 150s linear infinite;
+  --animate-stars-fast: cosmic-spin-fast 100s linear infinite reverse;
+}
+
+/* === Шрифт Benzin (ещё используют старые страницы, уберётся с ними) === */
+@font-face { font-family:'Benzin'; src:url('/fonts/b-bold.ttf') format('truetype'); font-weight:800; font-style:normal; font-display:swap; }
+@font-face { font-family:'Benzin'; src:url('/fonts/b-reg.ttf')  format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:'Benzin'; src:url('/fonts/b-med.ttf')  format('truetype'); font-weight:500; font-style:normal; font-display:swap; }
+
+/* === Защита от перетаскивания картинок/иконок === */
+img, svg, picture, [draggable] {
+  -webkit-user-drag: none; user-drag: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+
+/* === Защита от зума (iOS Safari) === */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 * { touch-action: manipulation; }
-/* Разрешаем только вертикальный скролл — pinch-zoom и горизонтальный жест отключены */
 body { overflow-x: hidden; }
 
-/* === 1. ПОДКЛЮЧАЕМ ШРИФТЫ === */
-
-/* Самый жирный */
-@font-face {
-  font-family: 'Benzin';
-  src: url('/fonts/b-bold.ttf') format('truetype');
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Обычный для описания */
-@font-face {
-  font-family: 'Benzin';
-  src: url('/fonts/b-reg.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Средний */
-@font-face {
-  font-family: 'Benzin';
-  src: url('/fonts/b-med.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* === 2. НАСТРОЙКИ ТЕМЫ === */
-@theme {
-  --font-benzin: "Benzin", sans-serif;
-  
-  --color-background: #F2F2F7;
-  --color-foreground: #000000;
-  --color-accent-pink: #FF00FF;
-  
-  /* Кастомные анимации для конфига */
-  --animate-stars-slow: stars-drift-slow 15s linear infinite;
-  --animate-stars-fast: stars-drift-fast 8s linear infinite;
-  --animate-nebula: nebula-drift 10s ease-in-out infinite;
-  --animate-fire: fire-glow 2s infinite ease-in-out;
-}
-
-/* === 3. БАЗОВЫЕ СТИЛИ === */
-:root {
-  --background: #F2F2F7;
-  --foreground: #000000;
-}
-
+/* === База === */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-benzin);
+  background: var(--c-base);
+  color: var(--c-ink);
+  font-family: var(--font-nunito, "Nunito", system-ui, sans-serif);
   -webkit-tap-highlight-color: transparent;
   margin: 0;
-  /* Улучшаем отрисовку шрифтов */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* === 4. УБИВАЕМ СКРОЛЛБАР === */
+/* === Скрытый скроллбар === */
 @utility no-scrollbar {
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  &::-webkit-scrollbar { display: none; }
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* === 5. КОСМИЧЕСКИЕ АНИМАЦИИ === */
-
-/* Делаем так, чтобы звезды не вылезали за пределы экрана */
-.animated-cosmic-latte {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-/* Делаем слои в 2 раза больше экрана, чтобы при вращении не было пустых углов */
-.stars-layer-1, .stars-layer-2, .coffee-nebula {
-  position: absolute;
-  width: 200%;
-  height: 200%;
-  top: -50%;
-  left: -50%;
-}
-
+/* === Космо-фон: слои звёзд (лаванда, тонко) === */
+.cosmic-bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.stars-layer-1, .stars-layer-2 { position: absolute; width: 200%; height: 200%; top: -50%; left: -50%; opacity: var(--c-star-opacity); }
 .stars-layer-1 {
   background-image:
-    radial-gradient(2px 2px at 20px 30px, #fff, rgba(0,0,0,0)),
-    radial-gradient(2.5px 2.5px at 50px 70px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 120px 10px, rgba(255,255,255,0.9), rgba(0,0,0,0));
+    radial-gradient(2px 2px at 20px 30px, var(--c-star), rgba(0,0,0,0)),
+    radial-gradient(2.5px 2.5px at 50px 70px, var(--c-star), rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 120px 10px, var(--c-star), rgba(0,0,0,0));
   background-size: 200px 200px;
-  /* Медленно крутим по часовой */
   animation: cosmic-spin-slow 150s linear infinite;
 }
-
 .stars-layer-2 {
   background-image:
-    radial-gradient(2px 2px at 30px 50px, #fff, rgba(0,0,0,0)),
-    radial-gradient(3px 3px at 80px 10px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 150px 80px, rgba(255,255,255,0.9), rgba(0,0,0,0));
+    radial-gradient(2px 2px at 30px 50px, var(--c-star), rgba(0,0,0,0)),
+    radial-gradient(3px 3px at 80px 10px, var(--c-star), rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 150px 80px, var(--c-star), rgba(0,0,0,0));
   background-size: 300px 300px;
-  /* Быстрее крутим ПРОТИВ часовой */
   animation: cosmic-spin-fast 100s linear infinite reverse;
 }
+@keyframes cosmic-spin-slow { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+@keyframes cosmic-spin-fast { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
 
-.coffee-nebula {
-  filter: blur(40px);
-  animation: nebula-drift 10s ease-in-out infinite;
+/* Искра-кольцо при добавлении в корзину (микроанимация §10) */
+@keyframes spark-ring {
+  0%   { transform: scale(0.6); opacity: 0.8; }
+  100% { transform: scale(1.8); opacity: 0; }
 }
-
-/* Плавное вращение на 360 градусов */
-@keyframes cosmic-spin-slow {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes cosmic-spin-fast {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes nebula-drift {
-  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.7; }
-  50% { transform: translate(-30px, 50px) scale(1.05) rotate(-3deg); opacity: 0.5; }
-}
-
-/* Свечение для полоски уровня (оставил твое) */
-@keyframes fire-glow {
-  0%, 100% { box-shadow: 0 0 10px rgba(255, 0, 238, 0.4); filter: brightness(1); }
-  50% { box-shadow: 0 0 25px rgba(255, 0, 238, 0.7); filter: brightness(1.2); }
-}
-
-.burning-bar {
-  animation: fire-glow 2s infinite ease-in-out;
-}
+.spark-ring { animation: spark-ring 0.5s ease-out forwards; }
