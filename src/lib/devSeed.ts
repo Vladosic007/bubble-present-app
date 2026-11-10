@@ -51,6 +51,15 @@ export const DEV_COMBO_OF_DAY: ComboOfDay = {
   name: 'Таро + чизкейк', items: 'Таро M + чизкейк', price: 440, oldPrice: 520, discount: 15,
 };
 
+export type Combo = { id: number; name: string; items: string; price: number; old_price?: number; image?: string; of_day_discount?: number };
+export const DEV_COMBOS: Combo[] = [
+  { id: 1, name: 'Таро + чизкейк', items: 'Таро M + чизкейк', price: 440, old_price: 520, of_day_discount: 15 },
+  { id: 2, name: 'Матча + печенье', items: 'Матча M + печенье', price: 410, old_price: 480 },
+  { id: 3, name: 'Нутелла + чизкейк', items: 'Нутелла M + чизкейк', price: 420, old_price: 500 },
+  { id: 4, name: 'Орео + тарт', items: 'Орео M + тарт', price: 430, old_price: 510 },
+  { id: 5, name: 'Гранат + эклер', items: 'Гранат кокос M + эклер', price: 455, old_price: 540 },
+];
+
 export type Dessert = { id: number; slug: string; name: string; price: number; image?: string };
 export const DEV_DESSERTS: Dessert[] = [
   { id: 9001, slug: 'cheesecake-dessert', name: 'Чизкейк', price: 160 },
