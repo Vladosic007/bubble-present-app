@@ -16,3 +16,10 @@ create unique index if not exists uq_drinks_slug on drinks(slug) where slug is n
 
 -- Индекс для быстрой выборки активного меню по категории и порядку
 create index if not exists idx_drinks_active_cat on drinks(category, sort) where is_active = true;
+
+-- Профили клиентов (день рождения для акции-подарка; экономика коинов вырезана)
+create table if not exists client_profiles (
+  phone text primary key,
+  birthday date,
+  created_at timestamptz default now()
+);

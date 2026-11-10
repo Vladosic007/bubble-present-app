@@ -71,10 +71,6 @@ async function autoCompleteStale() {
       await supabaseAdmin.from('orders')
         .update({ status: 'completed', status_updated_at: new Date().toISOString() })
         .eq('id', o.id);
-      try {
-        const { handleOrderCompleted } = await import('@/lib/coins');
-        await handleOrderCompleted(o.id);
-      } catch (e) { console.error('autoComplete: handleOrderCompleted error', e); }
       // Редактируем ВК-сообщения на "завершён" (без кнопок)
       try {
         const { editForAll } = await import('@/lib/vkMessages');

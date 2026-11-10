@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isFridayDeliveryPromoActive, FRIDAY_PROMO_MULTIPLIER } from '@/lib/promoConfig';
-import { levelForCups, COIN_MAX_REDEEM_FRACTION, COIN_REDEEM_VALUE, TOTAL_DISCOUNT_CAP_FRACTION } from '@/lib/loyaltyConfig';
-import { getEffectiveCups, getBalance, normalizePhone, redeemForOrder, setReferredBy } from '@/lib/coins';
+import { normalizePhone } from '@/lib/phone';
+
+// Максимум суммарной скидки — 50% (кофейня не работает в минус). См. [[order-total-floor]].
+const FLOOR_FRACTION = 0.5;
 
 // Дата окончания акции — должна совпадать с клиентом
 const OPENING_PROMO_END = new Date('2026-06-17T00:00:00+03:00');
@@ -33,8 +35,6 @@ function findBase<T>(priceMap: Record<string, T>, rawName: string): T | null {
 type CalcResult = {
   total: number;
   appliedPromo: { id: string; used_count: number } | null;
-  levelDiscount: number; // %
-  coinsUsed: number;     // сколько коинов реально списано
   unmatched?: string[];  // позиции, для которых не нашли цену в базе (заказ отклоняется)
 };
 
@@ -44,10 +44,9 @@ async function calcTotal(
   items: any[],
   order_type: string,
   promo_code: string | null,
-  phone: string | null,
-  redeemCoinsRequested: number
+  phone: string | null
 ): Promise<CalcResult> {
-  const empty: CalcResult = { total: 0, appliedPromo: null, levelDiscount: 0, coinsUsed: 0 };
+  const empty: CalcResult = { total: 0, appliedPromo: null };
   // Порядок важен при дублях по названию: активные строки идут последними и перетирают выключенные,
   // среди активных побеждает больший id — ровно как в корзине (/api/drinks)
   const { data: drinks } = await supabaseAdmin.from('drinks').select('name, category, price_pickup, price_delivery')
@@ -118,48 +117,19 @@ async function calcTotal(
 
   // Хоть одна позиция не распознана — заказ не считаем (защита от подмены цены)
   if (unmatched.length) {
-    return { total: 0, appliedPromo: null, levelDiscount: 0, coinsUsed: 0, unmatched };
+    return { total: 0, appliedPromo: null, unmatched };
   }
 
   const appliedPromo = promo && promoWasApplied ? { id: promo.id, used_count: promo.used_count || 0 } : null;
 
   // 🛡 ЖЁСТКИЙ ПОЛ: итог не может быть ниже 50% от полной цены. Максимум скидки — 50%,
-  // чем бы она ни набиралась (промокод/уровень/коины/акция). Закрывает дыру с промокодом
-  // на завышенный процент (заказ за ~15% стоимости — кофейня в минус).
-  const floorTotal = Math.round(fullTotal * (1 - TOTAL_DISCOUNT_CAP_FRACTION));
-  const clamp = (t: number): number => {
-    if (t < floorTotal) {
-      console.warn(`calcTotal: итог ${t}₽ ниже пола ${floorTotal}₽ (полная ${fullTotal}₽) — поджимаю до пола. promo=${promo?.code || '-'}`);
-      return floorTotal;
-    }
-    return t;
-  };
-
-  // Во время больших акций — ничего больше не стэкаем
-  if (isBigPromo) {
-    return { total: clamp(subtotal), appliedPromo, levelDiscount: 0, coinsUsed: 0 };
+  // чем бы она ни набиралась (промокод/акция). Закрывает дыру с промокодом на завышенный %.
+  const floorTotal = Math.round(fullTotal * (1 - FLOOR_FRACTION));
+  const total = subtotal < floorTotal ? floorTotal : subtotal;
+  if (subtotal < floorTotal) {
+    console.warn(`calcTotal: итог ${subtotal}₽ ниже пола ${floorTotal}₽ (полная ${fullTotal}₽) — поджимаю. promo=${promo?.code || '-'}`);
   }
-
-  // Уровневая скидка (всегда, по числу выпитых напитков с учётом бустера)
-  let levelDiscount = 0;
-  if (phone) {
-    const cups = await getEffectiveCups(phone, normalizePhone(phone));
-    levelDiscount = levelForCups(cups).discount;
-  }
-  const afterLevel = Math.round(subtotal * (1 - levelDiscount / 100));
-
-  // Коины — только если промокод НЕ применён (правило: промокод ИЛИ коины)
-  let coinsUsed = 0;
-  if (!promoWasApplied && redeemCoinsRequested > 0 && phone) {
-    const balance = await getBalance(normalizePhone(phone));
-    const minAllowed = Math.ceil(fullTotal * (1 - TOTAL_DISCOUNT_CAP_FRACTION)); // нельзя ниже 50% от полной цены
-    const capByGlobal = Math.max(0, afterLevel - minAllowed);
-    const capByOrder = Math.floor((afterLevel * COIN_MAX_REDEEM_FRACTION) / COIN_REDEEM_VALUE); // коины ≤ 50% заказа
-    coinsUsed = Math.max(0, Math.min(balance, Math.floor(redeemCoinsRequested), capByGlobal, capByOrder));
-  }
-
-  const total = afterLevel - coinsUsed * COIN_REDEEM_VALUE;
-  return { total: clamp(total), appliedPromo, levelDiscount, coinsUsed };
+  return { total, appliedPromo };
 }
 
 function promoMatchesItem(appliesTo: string, slug: string | undefined, category: string | undefined, cleanName: string): boolean {
@@ -177,7 +147,7 @@ function promoMatchesItem(appliesTo: string, slug: string | undefined, category:
 
 export async function POST(req: Request) {
   try {
-    const { customer_name, phone, address, items, order_type, order_time, isTest, promo_code, source, redeem_coins, referred_by, boss_key, client_token } = await req.json();
+    const { customer_name, phone, address, items, order_type, order_time, isTest, promo_code, source, boss_key, client_token } = await req.json();
 
     // Минимальная валидация
     if (!phone || !items || !order_type) {
@@ -251,16 +221,13 @@ export async function POST(req: Request) {
     // ВАЖНО: цену считаем НА СЕРВЕРЕ — нельзя верить клиенту
     let itemsArr: any[] = [];
     try { itemsArr = typeof items === 'string' ? JSON.parse(items) : items; } catch {}
-    const requestedCoins = Math.max(0, Math.floor(Number(redeem_coins) || 0));
 
     // Заказ должен содержать хотя бы одну позицию
     if (!Array.isArray(itemsArr) || itemsArr.length === 0) {
       return NextResponse.json({ error: 'empty_cart', message: 'Корзина пуста' }, { status: 400 });
     }
 
-    const calc = await calcTotal(
-      itemsArr, order_type, promo_code || null, phone, requestedCoins
-    );
+    const calc = await calcTotal(itemsArr, order_type, promo_code || null, phone);
 
     // Не смогли распознать напиток(и) — не создаём заказ (иначе можно подсунуть цену)
     if (calc.unmatched && calc.unmatched.length) {
@@ -271,7 +238,7 @@ export async function POST(req: Request) {
       }, { status: 400 });
     }
 
-    const { total: serverTotal, appliedPromo, coinsUsed, levelDiscount } = calc;
+    const { total: serverTotal, appliedPromo } = calc;
 
     // Итог должен быть положительным — 0 ₽ или минус недопустимы
     if (!(serverTotal > 0)) {
@@ -295,8 +262,6 @@ export async function POST(req: Request) {
           status: initialStatus,
           vk_notified: reallyTest ? true : false,
           source: cleanSource,
-          coins_used: coinsUsed,
-          level_discount: levelDiscount,
           client_token: cleanToken,
         },
       ])
@@ -321,24 +286,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // Списываем коины (если были применены и реально уменьшили цену)
-    if (coinsUsed > 0) {
-      try {
-        await redeemForOrder(normalizePhone(phone), coinsUsed, orderId);
-      } catch (e) {
-        console.error('Не удалось списать коины:', e);
-      }
-    }
-
-    // Привязка к пригласившему (если пришёл по реф-ссылке) — награда выдастся при завершении
-    if (referred_by && typeof referred_by === 'string') {
-      try {
-        await setReferredBy(normalizePhone(phone), referred_by.trim());
-      } catch (e) {
-        console.error('Не удалось привязать реферала:', e);
-      }
-    }
-
     // Тестовый заказ — сразу шлём в ВК (без оплаты). Только для владельца.
     if (reallyTest) {
       const base = process.env.NEXT_PUBLIC_APP_URL || 'https://www.bubblepresent.ru';
@@ -349,7 +296,7 @@ export async function POST(req: Request) {
       }).catch(() => {});
     }
 
-    return NextResponse.json({ id: orderId, created_at: data[0].created_at, total: serverTotal, coinsUsed, isTest: reallyTest });
+    return NextResponse.json({ id: orderId, created_at: data[0].created_at, total: serverTotal, isTest: reallyTest });
   } catch (e) {
     console.error('Ошибка order/create:', e);
     return NextResponse.json({ error: 'server error' }, { status: 500 });

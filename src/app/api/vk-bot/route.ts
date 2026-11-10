@@ -1,5 +1,4 @@
 import { supabaseAdmin as supabase } from '@/lib/supabaseAdmin';
-import { handleOrderCompleted } from '@/lib/coins';
 import { notifyOrderStatus } from '@/lib/push';
 import { vkSend, editForAll, getVkMessages, saveVkMessages } from '@/lib/vkMessages';
 import { buildBaristaText, buildBaristaKeyboard, buildCourierText, buildCourierKeyboard, OrderData } from '@/lib/vkOrderText';
@@ -64,9 +63,6 @@ export async function POST(req: Request) {
       await supabase.from('orders')
         .update({ status: newStatus, status_updated_at: new Date().toISOString() })
         .eq('id', order_id);
-
-      // Начисление коинов + push при завершении
-      if (newStatus === 'completed') await handleOrderCompleted(order_id);
 
       // Всплывающее уведомление в чате
       const snackText = {

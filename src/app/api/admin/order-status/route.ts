@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { handleOrderCompleted } from '@/lib/coins';
 import { notifyOrderStatus } from '@/lib/push';
 import { editForAll } from '@/lib/vkMessages';
 import { buildBaristaText, buildBaristaKeyboard, buildCourierText, buildCourierKeyboard } from '@/lib/vkOrderText';
@@ -24,11 +23,6 @@ export async function POST(req: Request) {
 
     if (error) {
       return NextResponse.json({ error: 'db error' }, { status: 500 });
-    }
-
-    // Заказ выдан/доставлен → начисляем баблкоины + проверяем левел-ап
-    if (status === 'completed') {
-      await handleOrderCompleted(orderId);
     }
 
     // Редактируем сообщения баристам/курьерам (одно сообщение, обновляется)
