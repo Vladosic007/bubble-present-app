@@ -46,7 +46,8 @@ export default function DrinkCardPage() {
   // Доступность по стоп-листу (пустой список или не загружено → доступно)
   const avail = (needle: string) => !activeToppings || activeToppings.length === 0 || activeToppings.some(n => n.includes(needle));
   const tapiocaOk = avail('тапиок');
-  const juiceOk = avail('джус');
+  // Джус-боллы: глобальный стоп-лист И разрешение на этом напитке (allow_juice, по умолчанию да)
+  const juiceOk = avail('джус') && (drink ? drink.allow_juice !== false : true);
   const cheeseOk = avail('сыр');
 
   // Доступность температуры из temp_type

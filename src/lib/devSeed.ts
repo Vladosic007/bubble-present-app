@@ -13,6 +13,7 @@ export type MenuDrink = {
   temp_type: string;
   image: string;
   description?: string;
+  allow_juice?: boolean; // можно ли добавить джус-боллы (по умолчанию да)
 };
 
 export type Story = { id: number; title: string; image?: string; gradient?: string; icon?: string };

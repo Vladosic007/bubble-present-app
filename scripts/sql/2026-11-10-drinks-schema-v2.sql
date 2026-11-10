@@ -23,3 +23,6 @@ create table if not exists client_profiles (
   birthday date,
   created_at timestamptz default now()
 );
+
+-- Доступность джус-боллов по каждому напитку (true = можно добавить; список включаемых даёт Влад)
+alter table drinks add column if not exists allow_juice boolean default true;
