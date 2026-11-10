@@ -9,7 +9,7 @@ export async function GET(req: Request) {
 
     const { data, error } = await supabaseAdmin
       .from('orders')
-      .select('status, created_at')
+      .select('status, created_at, order_type, items, total')
       .eq('id', id)
       .single();
 
@@ -17,7 +17,11 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ status: data.status, created_at: data.created_at });
+    // Без персональных данных (телефон/адрес не отдаём) — только для экрана статуса
+    return NextResponse.json({
+      status: data.status, created_at: data.created_at,
+      order_type: data.order_type, items: data.items, total: data.total,
+    });
   } catch (e) {
     return NextResponse.json({ error: 'server error' }, { status: 500 });
   }
