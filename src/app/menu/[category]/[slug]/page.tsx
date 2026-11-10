@@ -100,7 +100,7 @@ export default function DrinkCardPage() {
   return (
     <div className="min-h-screen bg-base text-ink max-w-[440px] mx-auto pb-[90px]">
       {/* Шапка-картинка */}
-      <div className="relative h-[180px] bg-tint">
+      <div className="relative h-[180px] img-ph">
         {drink.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={drink.image} alt={drink.name} className="absolute inset-0 w-full h-full object-cover" />

@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   IconMapPin, IconSparkles, IconDiscount2, IconStar, IconCup,
   IconMoonStars, IconPlus, IconShoppingCart,
@@ -8,28 +9,27 @@ import {
 import { useCartStore } from '../store/cartStore';
 import { basePrice, itemPrice } from '../lib/pricing';
 import CosmicBg from '../components/CosmicBg';
-import { DEV_DRINKS, DEV_CATEGORIES, DEV_STORIES, DEV_COMBO_OF_DAY, type MenuDrink } from '../lib/devSeed';
+import MenuChips, { CHIP_TO_CATEGORY } from '../components/MenuChips';
+import { DEV_DRINKS, DEV_STORIES, DEV_COMBO_OF_DAY, type MenuDrink } from '../lib/devSeed';
 
-// Название категории в БД → сегмент URL (динамический роут /menu/<seg>/<slug>)
 const CAT_SLUG: Record<string, string> = {
-  'Бабл милк ти': 'tea',
-  'Бабл кофе': 'coffee',
-  'Бабл лим': 'lim',
-  'Бабл матча': 'matcha',
-  'Десерты': 'desserts',
+  'Бабл милк ти': 'tea', 'Бабл кофе': 'coffee', 'Бабл лим': 'lim', 'Бабл матча': 'matcha', 'Десерты': 'desserts',
 };
-
 const STORY_ICON: Record<string, React.ReactNode> = {
-  discount: <IconDiscount2 size={22} />,
-  star: <IconStar size={22} />,
-  cup: <IconCup size={22} />,
-  moon: <IconMoonStars size={22} />,
+  discount: <IconDiscount2 size={22} />, star: <IconStar size={22} />, cup: <IconCup size={22} />, moon: <IconMoonStars size={22} />,
 };
 
 export default function Home() {
+  return <Suspense fallback={<div className="min-h-screen bg-base" />}><HomeInner /></Suspense>;
+}
+
+function HomeInner() {
+  const searchParams = useSearchParams();
+  const activeKey = searchParams.get('cat') || 'tea';
+  const activeCat = CHIP_TO_CATEGORY[activeKey] || 'Бабл милк ти';
+
   const { orderType, setOrderType, items, addItem } = useCartStore();
   const [drinks, setDrinks] = useState<MenuDrink[]>([]);
-  const [activeCat, setActiveCat] = useState(DEV_CATEGORIES[0].key);
 
   useEffect(() => {
     fetch('/api/drinks')
@@ -42,123 +42,71 @@ export default function Home() {
       .catch(() => { if (process.env.NODE_ENV === 'development') setDrinks(DEV_DRINKS); });
   }, []);
 
-  // Категории, по которым реально есть напитки (в порядке DEV_CATEGORIES)
-  const categories = useMemo(() => {
-    const present = new Set(drinks.map(d => d.category));
-    return DEV_CATEGORIES.filter(c => present.has(c.key));
-  }, [drinks]);
-
   const shown = useMemo(() => drinks.filter(d => d.category === activeCat), [drinks, activeCat]);
 
-  // Корзина: количество и сумма (по сохранённым ценам позиций)
   const cartCount = items.reduce((s, it: any) => s + (it.quantity || 0), 0);
   const cartTotal = items.reduce((s, it: any) => s + (it.price || 0) * (it.quantity || 0), 0);
 
-  // Быстрое добавление с дефолтами (M · холодный · тапиока)
   const quickAdd = (d: MenuDrink) => {
-    const price = itemPrice(d, orderType, {});
     addItem({
-      cartItemId: `${d.slug}-M-cold-tapioca`,
-      id: d.id as any,
-      name: `${d.name} (M) (+ Холодный, Тапиока)`,
-      price,
-      quantity: 1,
-      img: d.image || '',
-      size: 'M',
-      toppings: ['Холодный', 'Тапиока'],
+      cartItemId: `${d.slug}-M-cold-tapioca`, id: d.id as any,
+      name: `${d.name} (M) (+ Холодный, Тапиока)`, price: itemPrice(d, orderType, {}),
+      quantity: 1, img: d.image || '', size: 'M', toppings: ['Холодный', 'Тапиока'],
     } as any);
   };
 
   return (
     <div className="relative min-h-screen bg-base text-ink">
       <CosmicBg />
-
       <div className="relative z-10 max-w-[440px] mx-auto px-[14px] pt-[14px] pb-[96px]">
-        {/* Шапка: гео + профиль */}
+        {/* Шапка */}
         <div className="flex items-center justify-between mb-1">
-          <span className="flex items-center gap-[5px] text-[13px]">
-            <IconMapPin size={17} className="text-accent" /> Таганрог
-          </span>
+          <span className="flex items-center gap-[5px] text-[13px]"><IconMapPin size={17} className="text-accent" /> Таганрог</span>
           <Link href="/profile" className="w-[34px] h-[34px] rounded-full bg-accent text-cream flex items-center justify-center font-bold text-[14px] active:scale-95 transition-transform">В</Link>
         </div>
-
-        {/* Логотип + слоган */}
         <div className="text-[19px] font-extrabold mb-[2px]">bubble present</div>
-        <div className="flex items-center gap-[5px] text-[12px] text-muted mb-[14px]">
-          good drinks. good mood. <IconSparkles size={13} className="text-lavender" />
-        </div>
+        <div className="flex items-center gap-[5px] text-[12px] text-muted mb-[14px]">good drinks. good mood. <IconSparkles size={13} className="text-lavender" /></div>
 
         {/* Самовывоз / Доставка */}
         <div className="flex bg-surface rounded-[12px] p-[3px] mb-[16px] shadow-sm">
           {(['pickup', 'delivery'] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => setOrderType(t)}
-              className={`flex-1 text-center text-[13px] py-[8px] rounded-[9px] transition-colors ${orderType === t ? 'bg-accent text-cream font-bold' : 'text-muted'}`}
-            >
-              {t === 'pickup' ? 'Самовывоз' : 'Доставка'}
-            </button>
+            <button key={t} onClick={() => setOrderType(t)} className={`flex-1 text-center text-[13px] py-[8px] rounded-[9px] transition-colors ${orderType === t ? 'bg-accent text-cream font-bold' : 'text-muted'}`}>{t === 'pickup' ? 'Самовывоз' : 'Доставка'}</button>
           ))}
         </div>
 
-        {/* Сторис — кружки в кольце-орбите */}
+        {/* Сторис */}
         <div className="flex gap-[13px] mb-[16px] overflow-x-auto no-scrollbar">
           {DEV_STORIES.map((s, i) => (
             <button key={s.id} className="text-center shrink-0 active:scale-95 transition-transform">
-              <div className={`w-[54px] h-[54px] rounded-full flex items-center justify-center mb-[5px] border-2 ${i === 0 ? 'bg-dark border-lavender text-lav-soft' : 'bg-surface border-lav-soft text-lavender'}`}>
-                {STORY_ICON[s.icon || 'star']}
-              </div>
+              <div className={`w-[54px] h-[54px] rounded-full flex items-center justify-center mb-[5px] border-2 ${i === 0 ? 'bg-dark border-lavender text-lav-soft' : 'bg-surface border-lav-soft text-lavender'}`}>{STORY_ICON[s.icon || 'star']}</div>
               <span className="text-[10px] text-muted">{s.title}</span>
             </button>
           ))}
         </div>
 
-        {/* Баннер «Комбо дня» */}
-        <div className="flex items-center justify-between bg-dark rounded-[16px] p-[14px] mb-[16px]">
+        {/* Комбо дня */}
+        <Link href="/menu/combo" className="flex items-center justify-between bg-dark rounded-[16px] p-[14px] mb-[16px] active:scale-[0.99] transition-transform">
           <div>
             <div className="text-[11px] font-bold text-[#C9B8E8] mb-[3px]">Комбо дня · −{DEV_COMBO_OF_DAY.discount}% сегодня</div>
             <div className="text-[15px] font-bold text-cream mb-[3px]">{DEV_COMBO_OF_DAY.name}</div>
-            <div className="text-[14px] text-lav-soft">
-              {DEV_COMBO_OF_DAY.price} ₽ <span className="text-muted line-through text-[11px]">{DEV_COMBO_OF_DAY.oldPrice} ₽</span>
-            </div>
+            <div className="text-[14px] text-lav-soft">{DEV_COMBO_OF_DAY.price} ₽ <span className="text-muted line-through text-[11px]">{DEV_COMBO_OF_DAY.oldPrice} ₽</span></div>
           </div>
-          <button className="w-[46px] h-[46px] rounded-[13px] bg-lavender text-dark flex items-center justify-center active:scale-95 transition-transform">
-            <IconPlus size={22} />
-          </button>
-        </div>
+          <span className="w-[46px] h-[46px] rounded-[13px] bg-lavender text-dark flex items-center justify-center"><IconPlus size={22} /></span>
+        </Link>
 
-        {/* Чипсы категорий */}
-        <div className="flex gap-[8px] mb-[14px] overflow-x-auto no-scrollbar">
-          {categories.map(c => (
-            <button
-              key={c.key}
-              onClick={() => setActiveCat(c.key)}
-              className={`shrink-0 text-[12px] px-[15px] py-[7px] rounded-[20px] transition-colors ${activeCat === c.key ? 'bg-accent text-cream font-bold' : 'bg-surface text-muted border border-brd'}`}
-            >
-              {c.label}
-            </button>
-          ))}
-          <Link href="/menu/combo" className="shrink-0 text-[12px] px-[15px] py-[7px] rounded-[20px] bg-surface text-muted border border-brd">Комбо</Link>
-          <Link href="/menu/desserts" className="shrink-0 text-[12px] px-[15px] py-[7px] rounded-[20px] bg-surface text-muted border border-brd">Десерты</Link>
-        </div>
+        {/* Навигация по меню */}
+        <div className="mb-[14px]"><MenuChips active={activeKey} /></div>
 
         {/* Сетка напитков */}
         <div className="grid grid-cols-2 gap-[12px]">
-          {shown.map(d => (
-            <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />
-          ))}
+          {shown.map(d => <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />)}
         </div>
       </div>
 
-      {/* Нижняя кнопка корзины — всегда видна */}
+      {/* Кнопка корзины */}
       <div className="fixed bottom-0 left-0 right-0 z-20 max-w-[440px] mx-auto px-[14px] pb-[14px] pt-[6px] pointer-events-none">
-        <Link
-          href="/cart"
-          className="pointer-events-auto flex items-center justify-between bg-accent text-cream rounded-[14px] px-[16px] py-[13px] shadow-[0_8px_24px_rgba(92,69,145,0.35)] active:scale-[0.99] transition-transform"
-        >
-          <span className="flex items-center gap-[8px] text-[14px] font-bold">
-            <IconShoppingCart size={20} /> Корзина · {cartCount}
-          </span>
+        <Link href="/cart" className="pointer-events-auto flex items-center justify-between bg-accent text-cream rounded-[14px] px-[16px] py-[13px] shadow-[0_8px_24px_rgba(92,69,145,0.35)] active:scale-[0.99] transition-transform">
+          <span className="flex items-center gap-[8px] text-[14px] font-bold"><IconShoppingCart size={20} /> Корзина · {cartCount}</span>
           <span className="text-[14px] font-bold">{cartTotal} ₽</span>
         </Link>
       </div>
@@ -168,23 +116,19 @@ export default function Home() {
 
 function DrinkCard({ d, orderType, onAdd }: { d: MenuDrink; orderType: 'pickup' | 'delivery'; onAdd: () => void }) {
   const catSeg = CAT_SLUG[d.category] || 'tea';
-  const from = basePrice(d, orderType);
+  const [spark, setSpark] = useState(false);
+  const handleAdd = (e: React.MouseEvent) => { e.preventDefault(); onAdd(); setSpark(true); setTimeout(() => setSpark(false), 550); };
   return (
     <div className="bg-surface rounded-[14px] overflow-hidden">
-      <Link href={`/menu/${catSeg}/${d.slug}`} className="block h-[92px] bg-tint relative">
-        {d.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center"><IconCup size={30} className="text-lavender" /></span>
-        )}
+      <Link href={`/menu/${catSeg}/${d.slug}`} className="block h-[92px] img-ph relative">
+        {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <span className="absolute inset-0 flex items-center justify-center"><IconCup size={30} className="text-lavender" /></span>}
       </Link>
       <div className="px-[10px] py-[9px]">
         <div className="text-[13px] font-semibold mb-[6px] truncate">{d.name}</div>
         <div className="flex items-center justify-between">
-          <span className="text-[13px] text-muted">от {from} ₽</span>
-          <button onClick={onAdd} className="w-[28px] h-[28px] rounded-[9px] bg-accent text-cream flex items-center justify-center active:scale-90 transition-transform">
-            <IconPlus size={18} />
+          <span className="text-[13px] text-muted">от {basePrice(d, orderType)} ₽</span>
+          <button onClick={handleAdd} className="relative w-[28px] h-[28px] rounded-[9px] bg-accent text-cream flex items-center justify-center active:scale-90 transition-transform">
+            <IconPlus size={18} />{spark && <span className="spark-ring" />}
           </button>
         </div>
       </div>

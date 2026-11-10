@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 // Категории, которые в тестовом режиме — доступны только под boss-ключом.
 // Меняешь тут — открываешь клиентам.
-const RESTRICTED_CATEGORIES = new Set(['Азиатка', 'Десерты']);
+const RESTRICTED_CATEGORIES = new Set(['Азиатка']); // Десерты открыты (переработка v2)
 
 export async function GET(req: Request) {
   try {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { IconUserCircle, IconCup, IconPlus, IconShoppingCart } from '@tabler/icons-react';
 import { useCartStore } from '../../../store/cartStore';
+import MenuChips from '../../../components/MenuChips';
 import { DEV_COMBOS, type Combo } from '../../../lib/devSeed';
 
 export default function CombosPage() {
@@ -41,15 +42,18 @@ export default function CombosPage() {
 
   return (
     <div className="min-h-screen bg-base text-ink max-w-[440px] mx-auto px-[14px] pt-[14px] pb-[96px]">
-      <div className="flex items-center justify-between mb-[14px]">
+      <div className="flex items-center justify-between mb-[12px]">
         <span className="text-[16px] font-bold">Комбо</span>
         <Link href="/profile"><IconUserCircle size={24} className="text-muted" /></Link>
       </div>
 
+      {/* Навигация по меню */}
+      <div className="mb-[16px]"><MenuChips active="combo" /></div>
+
       {/* Комбо дня */}
       {ofDay && (
         <div className="rounded-[16px] overflow-hidden mb-[18px] border-[1.5px] border-accent">
-          <div className="relative h-[120px] bg-tint flex items-center justify-center">
+          <div className="relative h-[120px] img-ph flex items-center justify-center">
             {ofDay.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={ofDay.image} alt={ofDay.name} className="absolute inset-0 w-full h-full object-cover" />) : <IconCup size={40} className="text-lavender" />}
             <span className="absolute top-[10px] left-[10px] bg-accent text-cream text-[11px] font-bold px-[10px] py-[4px] rounded-full">Комбо дня · −{ofDay.of_day_discount || 15}% сегодня</span>
           </div>
@@ -67,7 +71,7 @@ export default function CombosPage() {
       <div className="grid grid-cols-2 gap-[12px]">
         {rest.map(c => (
           <div key={c.id} className="bg-surface rounded-[14px] overflow-hidden">
-            <div className="h-[84px] bg-tint flex items-center justify-center relative">
+            <div className="h-[84px] img-ph flex items-center justify-center relative">
               {c.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt={c.name} className="absolute inset-0 w-full h-full object-cover" />) : <IconCup size={26} className="text-lavender" />}
             </div>
             <div className="px-[10px] py-[8px]">
