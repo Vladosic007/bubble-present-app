@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bubble present — дизайн-эталон</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F0FB; --surface:#FFFFFF; --surface-tint:#EDE4F3;
+    --text:#2E2044; --muted:#8A7FA0; --accent:#5C4591; --on-accent:#F2ECDE;
+    --lavender:#A98FD0; --lavender-soft:#D9CBED; --border:#E3DAEF; --dark:#2E2044;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Nunito',sans-serif;background:#E7E3EF;color:var(--text);padding:28px 16px;-webkit-font-smoothing:antialiased}
+  h1{font-size:20px;font-weight:800;text-align:center;color:#2E2044;margin-bottom:4px}
+  .sub{text-align:center;color:#7C7290;font-size:13px;margin-bottom:28px}
+  .gallery{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start;max-width:1200px;margin:0 auto}
+  .screen{width:340px}
+  .screen .label{font-size:13px;font-weight:700;color:#5C4591;margin-bottom:10px;text-align:center}
+  .frame{border-radius:28px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(46,32,68,0.12)}
+  .pad{padding:14px}
+  .row{display:flex;align-items:center}
+  .btn-accent{background:var(--accent);color:var(--on-accent);border-radius:14px}
+  .plus{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);border-radius:8px}
+  .card{background:var(--surface);border-radius:14px}
+  .ti{line-height:1}
+</style>
+</head>
+<body>
+<h1>bubble present — дизайн-эталон</h1>
+<div class="sub">Светлая тема (основная). Строить визуал один в один. Тёмная тема — космос (см. design-spec.md).</div>
+<div class="gallery">
+
+<!-- 1. ГЛАВНАЯ -->
+<div class="screen">
+<div class="label">1 · Главная (меню-первым)</div>
+<div class="frame">
+<div class="pad" style="padding-bottom:0">
+  <div class="row" style="justify-content:space-between;margin-bottom:4px">
+    <span class="row" style="gap:5px;font-size:13px"><i class="ti ti-map-pin" style="font-size:17px;color:var(--accent)"></i>Таганрог</span>
+    <div style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">В</div>
+  </div>
+  <div style="font-size:19px;font-weight:800;margin-bottom:2px">bubble present</div>
+  <div class="row" style="gap:5px;font-size:12px;color:var(--muted);margin-bottom:14px">good drinks. good mood. <i class="ti ti-sparkles" style="font-size:13px;color:var(--lavender)"></i></div>
+
+  <div class="row" style="background:var(--surface);border-radius:12px;padding:3px;margin-bottom:16px">
+    <div style="flex:1;text-align:center;font-size:13px;font-weight:700;padding:8px;background:var(--accent);border-radius:9px;color:var(--on-accent)">Самовывоз</div>
+    <div style="flex:1;text-align:center;font-size:13px;padding:8px;color:var(--muted)">Доставка</div>
+  </div>
+
+  <div class="row" style="gap:13px;margin-bottom:16px;overflow:hidden">
+    <div style="text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--dark);border:2px solid var(--lavender);display:flex;align-items:center;justify-content:center;margin-bottom:5px"><i class="ti ti-discount-2" style="font-size:22px;color:var(--lavender-soft)"></i></div><span style="font-size:10px;color:var(--muted)">Акция</span></div>
+    <div style="text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--surface);border:2px solid var(--lavender-soft);display:flex;align-items:center;justify-content:center;margin-bottom:5px"><i class="ti ti-star" style="font-size:22px;color:var(--lavender)"></i></div><span style="font-size:10px;color:var(--muted)">Новинка</span></div>
+    <div style="text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--surface);border:2px solid var(--lavender-soft);display:flex;align-items:center;justify-content:center;margin-bottom:5px"><i class="ti ti-cup" style="font-size:22px;color:var(--lavender)"></i></div><span style="font-size:10px;color:var(--muted)">Матча</span></div>
+    <div style="text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--surface);border:2px solid var(--lavender-soft);display:flex;align-items:center;justify-content:center;margin-bottom:5px"><i class="ti ti-moon-stars" style="font-size:22px;color:var(--lavender)"></i></div><span style="font-size:10px;color:var(--muted)">Как мы</span></div>
+  </div>
+
+  <div class="row" style="background:var(--dark);border-radius:16px;padding:14px;margin-bottom:16px;justify-content:space-between">
+    <div><div style="font-size:11px;font-weight:700;color:#C9B8E8;margin-bottom:3px">Комбо дня · −15% сегодня</div><div style="font-size:15px;font-weight:700;color:var(--on-accent);margin-bottom:3px">Нутелла + чизкейк</div><div style="font-size:14px;color:var(--lavender-soft)">357 ₽ <span style="color:#8A7FA0;text-decoration:line-through;font-size:11px">420 ₽</span></div></div>
+    <div class="plus" style="width:46px;height:46px;border-radius:13px;background:var(--lavender);color:var(--dark)"><i class="ti ti-plus" style="font-size:22px"></i></div>
+  </div>
+
+  <div class="row" style="gap:8px;margin-bottom:14px;overflow:hidden">
+    <span style="font-size:12px;font-weight:700;padding:7px 15px;background:var(--accent);color:var(--on-accent);border-radius:20px">Чай</span>
+    <span style="font-size:12px;padding:7px 15px;background:var(--surface);color:var(--muted);border-radius:20px">Кофе</span>
+    <span style="font-size:12px;padding:7px 15px;background:var(--surface);color:var(--muted);border-radius:20px">Комбо</span>
+    <span style="font-size:12px;padding:7px 15px;background:var(--surface);color:var(--muted);border-radius:20px">Десерты</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+    <div class="card"><div style="height:92px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:30px;color:var(--lavender)"></i></div><div style="padding:9px 10px"><div style="font-size:13px;font-weight:600;margin-bottom:6px">Нутелла</div><div class="row" style="justify-content:space-between"><span style="font-size:13px;color:var(--muted)">от 290 ₽</span><div class="plus" style="width:28px;height:28px;border-radius:9px"><i class="ti ti-plus" style="font-size:18px"></i></div></div></div></div>
+    <div class="card"><div style="height:92px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:30px;color:var(--lavender)"></i></div><div style="padding:9px 10px"><div style="font-size:13px;font-weight:600;margin-bottom:6px">Таро</div><div class="row" style="justify-content:space-between"><span style="font-size:13px;color:var(--muted)">от 330 ₽</span><div class="plus" style="width:28px;height:28px;border-radius:9px"><i class="ti ti-plus" style="font-size:18px"></i></div></div></div></div>
+  </div>
+</div>
+<div class="pad"><div class="btn-accent row" style="padding:13px 16px;justify-content:space-between"><span class="row" style="gap:8px;font-size:14px;font-weight:700"><i class="ti ti-shopping-cart" style="font-size:20px"></i>Корзина · 2</span><span style="font-size:14px;font-weight:700">540 ₽</span></div></div>
+</div>
+</div>
+
+<!-- 2. НАПИТОК -->
+<div class="screen">
+<div class="label">2 · Карточка напитка</div>
+<div class="frame">
+  <div style="position:relative"><div style="height:150px;background:var(--surface-tint);display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:52px;color:var(--lavender)"></i></div><div style="position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><i class="ti ti-arrow-left" style="font-size:19px"></i></div></div>
+  <div class="pad">
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Таро: тень луны</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px">Бархатный таро с чёрной смородиной на молочной основе. Текстурный сюрприз на дне — тапиока или джус-боллы.</div>
+    <div class="row" style="gap:6px;background:var(--surface-tint);border-radius:10px;padding:8px 12px;margin-bottom:14px"><i class="ti ti-bolt" style="font-size:15px;color:var(--accent)"></i><span style="font-size:12px;color:var(--accent);font-weight:600">Уже собрано: M · холодный · тапиока. Можно просто добавить.</span></div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Тип</div>
+    <div class="row" style="gap:8px;margin-bottom:16px">
+      <div class="row" style="flex:1;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#fff;border:1.5px solid var(--accent)"><span style="font-size:13px">Холодный</span><div style="width:20px;height:20px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:14px;color:#fff"></i></div></div>
+      <div class="row" style="flex:1;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--border)"><span style="font-size:13px;color:var(--muted)">Горячий</span><div style="width:20px;height:20px;border-radius:6px;border:1.5px solid var(--lavender-soft)"></div></div>
+    </div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Добавка</div>
+    <div class="row" style="gap:8px;margin-bottom:16px">
+      <div style="flex:1;text-align:center;padding:9px 6px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700">Тапиока ✓</div>
+      <div style="flex:1;text-align:center;padding:9px 6px;border-radius:12px;background:#fff;color:var(--muted);font-size:12px;border:1px solid var(--border)">Джус-боллы</div>
+      <div style="flex:1;text-align:center;padding:9px 6px;border-radius:12px;background:#fff;color:var(--muted);font-size:12px;border:1px solid var(--border)">Сыр +70</div>
+    </div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px">Объём</div>
+    <div class="row" style="gap:8px">
+      <div class="row" style="flex:1;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#fff;border:1.5px solid var(--accent)"><span style="font-size:13px">M · 500 мл</span><div style="width:20px;height:20px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:14px;color:#fff"></i></div></div>
+      <div class="row" style="flex:1;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--border)"><span style="font-size:13px;color:var(--muted)">L · 700 +60</span><div style="width:20px;height:20px;border-radius:6px;border:1.5px solid var(--lavender-soft)"></div></div>
+    </div>
+  </div>
+  <div class="pad row" style="gap:12px"><div style="font-size:20px;font-weight:800">330 ₽</div><div class="btn-accent row" style="flex:1;padding:13px;justify-content:center;gap:8px;font-size:15px;font-weight:700"><i class="ti ti-plus" style="font-size:19px"></i>В корзину</div></div>
+</div>
+</div>
+
+<!-- 3. КОРЗИНА -->
+<div class="screen">
+<div class="label">3 · Корзина и оформление</div>
+<div class="frame">
+  <div class="pad">
+    <div class="row" style="gap:8px;margin-bottom:14px"><i class="ti ti-arrow-left" style="font-size:21px"></i><span style="font-size:16px;font-weight:700">Корзина</span></div>
+    <div class="card row" style="padding:10px;margin-bottom:8px;gap:10px"><div style="width:44px;height:44px;border-radius:10px;background:var(--surface-tint);display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:22px;color:var(--lavender)"></i></div><div style="flex:1"><div style="font-size:13px;font-weight:600">Нутелла · L</div><div style="font-size:11px;color:var(--muted)">холодный, тапиока 2X</div></div><div style="font-size:13px;font-weight:700">370 ₽</div></div>
+    <div class="card row" style="padding:10px;margin-bottom:14px;gap:10px"><div style="width:44px;height:44px;border-radius:10px;background:var(--surface-tint);display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:22px;color:var(--lavender)"></i></div><div style="flex:1"><div style="font-size:13px;font-weight:600">Таро · M</div><div style="font-size:11px;color:var(--muted)">холодный, тапиока</div></div><div style="font-size:13px;font-weight:700">330 ₽</div></div>
+    <div style="background:var(--surface-tint);border-radius:14px;padding:12px;margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px">Добавить десерт к заказу?</div>
+      <div class="row" style="gap:8px">
+        <div class="card row" style="flex:1;padding:8px;gap:6px"><i class="ti ti-cake" style="font-size:18px;color:var(--lavender)"></i><div style="flex:1"><div style="font-size:11px;font-weight:600">Чизкейк</div><div style="font-size:11px;color:var(--muted)">160 ₽</div></div><div class="plus" style="width:22px;height:22px;border-radius:7px"><i class="ti ti-plus" style="font-size:14px"></i></div></div>
+        <div class="card row" style="flex:1;padding:8px;gap:6px"><i class="ti ti-cookie" style="font-size:18px;color:var(--lavender)"></i><div style="flex:1"><div style="font-size:11px;font-weight:600">Печенье</div><div style="font-size:11px;color:var(--muted)">90 ₽</div></div><div class="plus" style="width:22px;height:22px;border-radius:7px"><i class="ti ti-plus" style="font-size:14px"></i></div></div>
+      </div>
+    </div>
+    <div class="row" style="background:var(--surface);border-radius:12px;padding:3px;margin-bottom:12px"><div style="flex:1;text-align:center;font-size:13px;padding:8px;color:var(--muted)">Самовывоз</div><div style="flex:1;text-align:center;font-size:13px;font-weight:700;padding:8px;background:var(--accent);border-radius:9px;color:var(--on-accent)">Доставка</div></div>
+    <div class="card row" style="padding:11px 12px;margin-bottom:12px;gap:10px"><i class="ti ti-user" style="font-size:18px;color:var(--accent)"></i><div style="flex:1"><div style="font-size:13px;font-weight:600">Влад · +7 951 •• •• 20</div><div style="font-size:11px;color:var(--muted)">ул. Чехова 24, кв 5 · как можно скорее</div></div><span style="font-size:12px;color:var(--accent);font-weight:600">Изменить</span></div>
+    <div class="card row" style="padding:11px 12px;margin-bottom:14px;gap:8px"><i class="ti ti-ticket" style="font-size:18px;color:var(--lavender)"></i><span style="font-size:13px;color:var(--muted);flex:1">Промокод</span><i class="ti ti-chevron-right" style="font-size:16px;color:var(--lavender-soft)"></i></div>
+    <div class="row" style="gap:8px">
+      <div class="row" style="flex:1;justify-content:center;gap:6px;padding:9px;border-radius:12px;background:#fff;border:1.5px solid var(--accent);font-size:12px;font-weight:700"><i class="ti ti-qrcode" style="font-size:16px;color:var(--accent)"></i>СБП</div>
+      <div class="row" style="flex:1;justify-content:center;gap:6px;padding:9px;border-radius:12px;background:#fff;border:1px solid var(--border);font-size:12px;color:var(--muted)"><i class="ti ti-cash" style="font-size:16px"></i>Наличные</div>
+    </div>
+  </div>
+  <div class="pad"><div class="btn-accent row" style="padding:14px 16px;justify-content:space-between;font-size:15px;font-weight:700"><span>Оплатить</span><span>700 ₽</span></div></div>
+</div>
+</div>
+
+<!-- 4. КОМБО -->
+<div class="screen">
+<div class="label">4 · Вкладка Комбо</div>
+<div class="frame">
+  <div class="pad">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><span style="font-size:16px;font-weight:700">Комбо</span><i class="ti ti-user-circle" style="font-size:24px;color:var(--muted)"></i></div>
+    <div style="border-radius:16px;overflow:hidden;margin-bottom:18px;border:1.5px solid var(--accent)">
+      <div style="position:relative;height:120px;background:var(--surface-tint);display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:40px;color:var(--lavender)"></i><span style="position:absolute;top:10px;left:10px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px">Комбо дня · −15% сегодня</span></div>
+      <div class="row" style="padding:12px 14px;justify-content:space-between"><div><div style="font-size:14px;font-weight:700">Нутелла + чизкейк</div><div style="font-size:13px;color:var(--accent)">357 ₽ <span style="color:var(--muted);text-decoration:line-through;font-size:11px">420 ₽</span></div></div><div class="plus" style="width:44px;height:44px;border-radius:12px"><i class="ti ti-plus" style="font-size:22px"></i></div></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Все комбо</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="card"><div style="height:84px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:26px;color:var(--lavender)"></i></div><div style="padding:8px 10px"><div style="font-size:12px;font-weight:600;margin-bottom:5px">Таро + маффин</div><div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--muted)">440 ₽</span><div class="plus" style="width:26px;height:26px;border-radius:8px"><i class="ti ti-plus" style="font-size:16px"></i></div></div></div></div>
+      <div class="card"><div style="height:84px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:26px;color:var(--lavender)"></i></div><div style="padding:8px 10px"><div style="font-size:12px;font-weight:600;margin-bottom:5px">Матча + печенье</div><div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--muted)">410 ₽</span><div class="plus" style="width:26px;height:26px;border-radius:8px"><i class="ti ti-plus" style="font-size:16px"></i></div></div></div></div>
+      <div class="card"><div style="height:84px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:26px;color:var(--lavender)"></i></div><div style="padding:8px 10px"><div style="font-size:12px;font-weight:600;margin-bottom:5px">Орео + тарт</div><div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--muted)">430 ₽</span><div class="plus" style="width:26px;height:26px;border-radius:8px"><i class="ti ti-plus" style="font-size:16px"></i></div></div></div></div>
+      <div class="card"><div style="height:84px;background:var(--surface-tint);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center"><i class="ti ti-cup" style="font-size:26px;color:var(--lavender)"></i></div><div style="padding:8px 10px"><div style="font-size:12px;font-weight:600;margin-bottom:5px">Гранат + эклер</div><div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--muted)">455 ₽</span><div class="plus" style="width:26px;height:26px;border-radius:8px"><i class="ti ti-plus" style="font-size:16px"></i></div></div></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 5. ПРОФИЛЬ -->
+<div class="screen">
+<div class="label">5 · Профиль</div>
+<div class="frame">
+  <div class="pad">
+    <div class="row" style="gap:8px;margin-bottom:16px"><i class="ti ti-arrow-left" style="font-size:21px"></i><span style="font-size:16px;font-weight:700">Профиль</span></div>
+    <div class="row" style="gap:12px;margin-bottom:18px"><div style="width:52px;height:52px;border-radius:50%;background:var(--surface-tint);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;font-size:18px">В</div><div><div style="font-size:15px;font-weight:700">Влад</div><div style="font-size:13px;color:var(--muted)">+7 951 •• •• 20</div></div></div>
+    <div style="border:1.5px solid var(--accent);background:var(--surface-tint);border-radius:14px;padding:12px 14px;margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><span style="font-size:11px;font-weight:700;color:var(--accent)">Активный заказ #512</span><span style="font-size:11px;color:var(--accent)">Доставка</span></div>
+      <div class="row" style="gap:6px;margin-bottom:8px"><i class="ti ti-circle-check" style="font-size:16px;color:var(--accent)"></i><div style="flex:1;height:3px;background:var(--accent);border-radius:2px"></div><i class="ti ti-tools-kitchen-2" style="font-size:16px;color:var(--accent)"></i><div style="flex:1;height:3px;background:var(--border);border-radius:2px"></div><i class="ti ti-moped" style="font-size:16px;color:var(--muted)"></i></div>
+      <div style="font-size:13px">Готовится · Нутелла L, Таро M</div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px">История заказов</div>
+    <div class="row" style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;justify-content:space-between"><div><div style="font-size:13px;font-weight:600">Орео M, Жасмин. малина M</div><div style="font-size:11px;color:var(--muted)">2 ноя · 340 ₽</div></div><span class="row" style="font-size:12px;color:var(--accent);gap:3px;font-weight:600"><i class="ti ti-refresh" style="font-size:15px"></i>Повторить</span></div>
+    <div class="row" style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:18px;justify-content:space-between"><div><div style="font-size:13px;font-weight:600">Гранат кокос L</div><div style="font-size:11px;color:var(--muted)">28 окт · 235 ₽</div></div><span class="row" style="font-size:12px;color:var(--accent);gap:3px;font-weight:600"><i class="ti ti-refresh" style="font-size:15px"></i>Повторить</span></div>
+    <div class="row" style="gap:10px;padding:11px 4px;border-bottom:1px solid var(--border)"><i class="ti ti-user-edit" style="font-size:19px;color:var(--muted)"></i><span style="font-size:14px">Мои данные и адреса</span><i class="ti ti-chevron-right" style="font-size:16px;color:var(--lavender-soft);margin-left:auto"></i></div>
+    <div class="row" style="gap:10px;padding:11px 4px;border-bottom:1px solid var(--border)"><i class="ti ti-gift" style="font-size:19px;color:var(--muted)"></i><span style="font-size:14px">День рождения</span><span style="font-size:12px;color:var(--muted);margin-left:auto">подарок</span></div>
+    <div class="row" style="gap:10px;padding:11px 4px;border-bottom:1px solid var(--border)"><i class="ti ti-bell" style="font-size:19px;color:var(--muted)"></i><span style="font-size:14px">Уведомления</span><i class="ti ti-chevron-right" style="font-size:16px;color:var(--lavender-soft);margin-left:auto"></i></div>
+    <div class="row" style="gap:10px;padding:11px 4px"><i class="ti ti-message-circle" style="font-size:19px;color:var(--muted)"></i><span style="font-size:14px">Связаться с кофейней</span><i class="ti ti-chevron-right" style="font-size:16px;color:var(--lavender-soft);margin-left:auto"></i></div>
+  </div>
+</div>
+</div>
+
+<!-- 6. ЖИВОЙ СТАТУС -->
+<div class="screen">
+<div class="label">6 · Живой статус заказа (v1, без карты)</div>
+<div class="frame">
+  <div class="pad">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="row" style="gap:8px"><i class="ti ti-arrow-left" style="font-size:21px"></i><span style="font-size:16px;font-weight:700">Заказ #512</span></div><span style="font-size:11px;color:var(--accent);background:var(--surface-tint);padding:4px 10px;border-radius:20px">Доставка</span></div>
+    <div class="card" style="padding:14px;margin-bottom:14px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:2px">Осталось примерно</div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:14px">30–60 минут</div>
+      <div class="row" style="gap:10px;margin-bottom:2px"><div style="width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:15px;color:#fff"></i></div><span style="font-size:13px;flex:1">Принят</span><span style="font-size:11px;color:var(--muted)">19:40</span></div>
+      <div style="width:2px;height:14px;background:var(--accent);margin-left:12px"></div>
+      <div class="row" style="gap:10px;margin-bottom:2px"><div style="width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center"><i class="ti ti-check" style="font-size:15px;color:#fff"></i></div><span style="font-size:13px;flex:1">Готовится</span><span style="font-size:11px;color:var(--muted)">19:48</span></div>
+      <div style="width:2px;height:14px;background:var(--accent);margin-left:12px"></div>
+      <div class="row" style="gap:10px;margin-bottom:2px"><div style="width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center"><i class="ti ti-moped" style="font-size:15px;color:#fff"></i></div><span style="font-size:13px;flex:1;font-weight:700">Курьер в пути</span><span style="font-size:11px;color:var(--accent)">сейчас</span></div>
+      <div style="width:2px;height:14px;background:var(--border);margin-left:12px"></div>
+      <div class="row" style="gap:10px"><div style="width:26px;height:26px;border-radius:50%;border:1.5px solid var(--lavender-soft);background:#fff"></div><span style="font-size:13px;color:#A99FC0;flex:1">У двери</span></div>
+    </div>
+    <div class="card row" style="padding:11px 12px;margin-bottom:12px;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:var(--surface-tint);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;font-size:13px">В</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Курьер · Влад</div><div style="font-size:11px;color:var(--muted)">везёт твой заказ</div></div><span class="row" style="gap:5px;color:var(--accent);font-size:12px;font-weight:600"><i class="ti ti-phone" style="font-size:16px"></i>Позвонить</span></div>
+    <div class="card row" style="padding:11px 12px;justify-content:space-between"><span style="font-size:12px;color:var(--muted)">Нутелла L · Таро M</span><span style="font-size:13px;font-weight:700">700 ₽</span></div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>
