@@ -46,7 +46,7 @@ export default function DessertsPage() {
         <div className="grid grid-cols-2 gap-[12px]">
           {desserts.map(d => (
             <div key={d.slug} className="bg-surface rounded-[14px] overflow-hidden">
-              <div className="h-[92px] img-ph flex items-center justify-center relative">
+              <div className="aspect-[3/4] img-ph flex items-center justify-center relative">
                 {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <IconCake size={28} className="text-lavender" />}
               </div>
               <div className="px-[10px] py-[9px]">

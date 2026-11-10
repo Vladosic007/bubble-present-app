@@ -71,7 +71,7 @@ export default function CombosPage() {
       <div className="grid grid-cols-2 gap-[12px]">
         {rest.map(c => (
           <div key={c.id} className="bg-surface rounded-[14px] overflow-hidden">
-            <div className="h-[84px] img-ph flex items-center justify-center relative">
+            <div className="aspect-[3/4] img-ph flex items-center justify-center relative">
               {c.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt={c.name} className="absolute inset-0 w-full h-full object-cover" />) : <IconCup size={26} className="text-lavender" />}
             </div>
             <div className="px-[10px] py-[8px]">

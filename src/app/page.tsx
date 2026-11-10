@@ -120,7 +120,7 @@ function DrinkCard({ d, orderType, onAdd }: { d: MenuDrink; orderType: 'pickup' 
   const handleAdd = (e: React.MouseEvent) => { e.preventDefault(); onAdd(); setSpark(true); setTimeout(() => setSpark(false), 550); };
   return (
     <div className="bg-surface rounded-[14px] overflow-hidden">
-      <Link href={`/menu/${catSeg}/${d.slug}`} className="block h-[92px] img-ph relative">
+      <Link href={`/menu/${catSeg}/${d.slug}`} className="block aspect-[3/4] img-ph relative">
         {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <span className="absolute inset-0 flex items-center justify-center"><IconCup size={30} className="text-lavender" /></span>}
       </Link>
       <div className="px-[10px] py-[9px]">
