@@ -140,19 +140,19 @@ export default function ClientsPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#110A1A] flex justify-center">
-      <div className="w-full max-w-[428px] min-h-screen bg-[#F2F2F7] flex flex-col">
+    <div className="w-full min-h-screen bg-[#2E2044] flex justify-center">
+      <div className="w-full max-w-[428px] min-h-screen bg-[#F4F0FB] flex flex-col">
         {/* Шапка */}
-        <header className="w-full bg-[#110A1A] p-[24px] pt-[40px] flex flex-col gap-[16px] shrink-0">
+        <header className="w-full bg-[#2E2044] p-[24px] pt-[40px] flex flex-col gap-[16px] shrink-0">
           <div className="flex justify-between items-center">
             <Link href="/admin" className="w-[40px] h-[40px] bg-white/10 rounded-full flex items-center justify-center active:scale-95">
               <span className="text-white text-[18px]">←</span>
             </Link>
             <div className="flex flex-col items-center">
-              <span className="text-[#FF008C] font-['Benzin'] font-extrabold text-[10px] uppercase tracking-wider">{showHidden ? 'Скрытые' : 'База клиентов'}</span>
-              <span className="text-white font-['Benzin'] font-extrabold text-[16px] uppercase">CRM</span>
+              <span className="text-[#5C4591] font-extrabold text-[10px] uppercase tracking-wider">{showHidden ? 'Скрытые' : 'База клиентов'}</span>
+              <span className="text-white font-extrabold text-[16px] uppercase">CRM</span>
             </div>
-            <button onClick={handleExport} disabled={!bossKey || clients.length === 0} className="w-[40px] h-[40px] bg-[#14FF00]/20 rounded-full flex items-center justify-center active:scale-95 disabled:opacity-30">
+            <button onClick={handleExport} disabled={!bossKey || clients.length === 0} className="w-[40px] h-[40px] bg-[#0DAA00]/20 rounded-full flex items-center justify-center active:scale-95 disabled:opacity-30">
               <span className="text-[16px]">📥</span>
             </button>
           </div>
@@ -160,7 +160,7 @@ export default function ClientsPage() {
           {/* Период */}
           <div className="w-full h-[40px] bg-white/10 rounded-[12px] p-[3px] flex relative">
             <div
-              className="absolute top-[3px] bottom-[3px] w-[calc(33.33%-2px)] bg-gradient-to-r from-[#FF00EE] to-[#FF008C] rounded-[10px] transition-all duration-300 ease-out"
+              className="absolute top-[3px] bottom-[3px] w-[calc(33.33%-2px)] bg-gradient-to-r from-[#5C4591] to-[#5C4591] rounded-[10px] transition-all duration-300 ease-out"
               style={{ left: period === 'week' ? '3px' : period === 'month' ? 'calc(33.33% + 1px)' : 'calc(66.66% - 1px)' }}
             />
             <button onClick={() => setPeriod('week')} className={`flex-1 relative z-10 font-['Arial'] font-bold text-[10px] uppercase ${period === 'week' ? 'text-white' : 'text-white/50'}`}>Неделя</button>
@@ -172,15 +172,15 @@ export default function ClientsPage() {
           {stats && (
             <div className="grid grid-cols-3 gap-[8px]">
               <div className="bg-white/10 rounded-[12px] p-[10px] flex flex-col items-center">
-                <span className="text-white font-['Benzin'] font-extrabold text-[16px]">{stats.total_clients}</span>
+                <span className="text-white font-extrabold text-[16px]">{stats.total_clients}</span>
                 <span className="text-white/60 font-['Arial'] font-bold text-[8px] uppercase">клиентов</span>
               </div>
               <div className="bg-white/10 rounded-[12px] p-[10px] flex flex-col items-center">
-                <span className="text-white font-['Benzin'] font-extrabold text-[16px]">{stats.total_orders}</span>
+                <span className="text-white font-extrabold text-[16px]">{stats.total_orders}</span>
                 <span className="text-white/60 font-['Arial'] font-bold text-[8px] uppercase">заказов</span>
               </div>
               <div className="bg-white/10 rounded-[12px] p-[10px] flex flex-col items-center">
-                <span className="text-[#14FF00] font-['Benzin'] font-extrabold text-[14px]">{stats.total_revenue.toLocaleString('ru-RU')}₽</span>
+                <span className="text-[#0DAA00] font-extrabold text-[14px]">{stats.total_revenue.toLocaleString('ru-RU')}₽</span>
                 <span className="text-white/60 font-['Arial'] font-bold text-[8px] uppercase">выручка</span>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function ClientsPage() {
           {/* Переключатель вида: Клиенты / Источники */}
           <div className="w-full h-[40px] bg-white/10 rounded-[12px] p-[3px] flex relative">
             <div
-              className="absolute top-[3px] bottom-[3px] w-[calc(50%-2px)] bg-gradient-to-r from-[#FF00EE] to-[#FF008C] rounded-[10px] transition-all duration-300 ease-out"
+              className="absolute top-[3px] bottom-[3px] w-[calc(50%-2px)] bg-gradient-to-r from-[#5C4591] to-[#5C4591] rounded-[10px] transition-all duration-300 ease-out"
               style={{ left: view === 'clients' ? '3px' : 'calc(50% - 1px)' }}
             />
             <button onClick={() => setView('clients')} className={`flex-1 relative z-10 font-['Arial'] font-bold text-[10px] uppercase ${view === 'clients' ? 'text-white' : 'text-white/50'}`}>👥 Клиенты</button>
@@ -208,7 +208,7 @@ export default function ClientsPage() {
               />
               <button
                 onClick={() => { setShowHidden(s => !s); setExpanded(null); }}
-                className={`h-[40px] px-[12px] rounded-[12px] font-['Arial'] font-bold text-[10px] uppercase active:scale-95 shrink-0 ${showHidden ? 'bg-[#FF008C] text-white' : 'bg-white/10 text-white/60'}`}
+                className={`h-[40px] px-[12px] rounded-[12px] font-['Arial'] font-bold text-[10px] uppercase active:scale-95 shrink-0 ${showHidden ? 'bg-[#5C4591] text-white' : 'bg-white/10 text-white/60'}`}
               >
                 {showHidden ? '👁 Скрытые' : '🙈'}
               </button>
@@ -223,7 +223,7 @@ export default function ClientsPage() {
           <div className="mb-[16px]">
             <button
               onClick={() => setShowBroadcast(s => !s)}
-              className="w-full h-[42px] rounded-[14px] bg-gradient-to-r from-[#FF00EE] to-[#FF008C] text-white font-['Benzin'] font-extrabold text-[11px] uppercase active:scale-95 transition-transform"
+              className="w-full h-[42px] rounded-[14px] bg-gradient-to-r from-[#5C4591] to-[#5C4591] text-white font-extrabold text-[11px] uppercase active:scale-95 transition-transform"
             >
               📣 Push-рассылка {showBroadcast ? '▲' : '▼'}
             </button>
@@ -239,7 +239,7 @@ export default function ClientsPage() {
                       onChange={e => setPushTitle(e.target.value)}
                       placeholder="Заголовок (напр. 🔥 Только сегодня!)"
                       maxLength={80}
-                      className="w-full h-[40px] bg-[#F2F2F7] rounded-[10px] px-3 font-bold text-[12px] outline-none"
+                      className="w-full h-[40px] bg-[#F4F0FB] rounded-[10px] px-3 font-bold text-[12px] outline-none"
                     />
                     <textarea
                       value={pushBody}
@@ -247,7 +247,7 @@ export default function ClientsPage() {
                       placeholder="Текст уведомления (напр. -25% на доставку до конца дня)"
                       maxLength={160}
                       rows={2}
-                      className="w-full bg-[#F2F2F7] rounded-[10px] px-3 py-2 font-bold text-[12px] outline-none resize-none"
+                      className="w-full bg-[#F4F0FB] rounded-[10px] px-3 py-2 font-bold text-[12px] outline-none resize-none"
                     />
                     <div className="flex gap-[8px]">
                       <button onClick={() => sendPush('all')} disabled={pushSending} className="flex-1 h-[40px] bg-[#333] text-white rounded-[10px] font-bold text-[10px] uppercase active:scale-95 disabled:opacity-50">Всем</button>
@@ -262,7 +262,7 @@ export default function ClientsPage() {
 
           {loading ? (
             <div className="flex w-full h-full items-center justify-center pt-[40px]">
-              <span className="text-[#FF008C] font-['Benzin'] animate-pulse">Загрузка...</span>
+              <span className="text-[#5C4591] animate-pulse">Загрузка...</span>
             </div>
           ) : error ? (
             <div className="bg-[#FFE5E5] border border-[#FF0040] rounded-[16px] p-[20px] text-center">
@@ -291,18 +291,18 @@ export default function ClientsPage() {
                       className="w-full bg-white rounded-[16px] p-[14px] shadow-[0_2px_10px_rgba(0,0,0,0.05)] border border-[#E5E5EA]"
                     >
                       <div className="flex items-center justify-between mb-[8px]">
-                        <span className="font-['Benzin'] font-extrabold text-[13px] text-[#333] uppercase">
+                        <span className="font-extrabold text-[13px] text-[#333] uppercase">
                           {s.source === 'direct' ? '🔗 Напрямую' : `🏷 ${s.source}`}
                         </span>
-                        <span className="font-['Benzin'] font-extrabold text-[14px] text-[#14FF00]">{s.revenue.toLocaleString('ru-RU')}₽</span>
+                        <span className="font-extrabold text-[14px] text-[#0DAA00]">{s.revenue.toLocaleString('ru-RU')}₽</span>
                       </div>
-                      <div className="w-full h-[6px] bg-[#F2F2F7] rounded-full overflow-hidden mb-[8px]">
-                        <div className="h-full bg-gradient-to-r from-[#FF00EE] to-[#FF008C] rounded-full" style={{ width: `${(s.revenue / maxRev) * 100}%` }} />
+                      <div className="w-full h-[6px] bg-[#F4F0FB] rounded-full overflow-hidden mb-[8px]">
+                        <div className="h-full bg-gradient-to-r from-[#5C4591] to-[#5C4591] rounded-full" style={{ width: `${(s.revenue / maxRev) * 100}%` }} />
                       </div>
                       <div className="flex gap-[8px]">
-                        <span className="bg-[#F2F2F7] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">👤 {s.clients} клиент.</span>
-                        <span className="bg-[#F2F2F7] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">📦 {s.orders} зак.</span>
-                        <span className="bg-[#F2F2F7] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">~{Math.round(s.revenue / s.orders)}₽ чек</span>
+                        <span className="bg-[#F4F0FB] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">👤 {s.clients} клиент.</span>
+                        <span className="bg-[#F4F0FB] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">📦 {s.orders} зак.</span>
+                        <span className="bg-[#F4F0FB] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">~{Math.round(s.revenue / s.orders)}₽ чек</span>
                       </div>
                     </motion.div>
                   ));
@@ -336,27 +336,27 @@ export default function ClientsPage() {
                         <div className="flex flex-col gap-[2px] flex-1">
                           <div className="flex items-center gap-[6px]">
                             {isVIP && <span className="text-[12px]">👑</span>}
-                            <span className="font-['Benzin'] font-extrabold text-[13px] text-[#333] uppercase leading-tight">{c.name}</span>
+                            <span className="font-extrabold text-[13px] text-[#333] uppercase leading-tight">{c.name}</span>
                           </div>
                           <a href={`tel:${c.phone}`} onClick={e => e.stopPropagation()} className="font-['Arial'] font-bold text-[11px] text-[#0088CC] w-fit">{c.phone}</a>
                         </div>
                         <div className="flex flex-col items-end">
-                          <span className="font-['Benzin'] font-extrabold text-[14px] text-[#14FF00]">{c.total_spent.toLocaleString('ru-RU')}₽</span>
+                          <span className="font-extrabold text-[14px] text-[#0DAA00]">{c.total_spent.toLocaleString('ru-RU')}₽</span>
                           <span className="font-['Arial'] font-bold text-[8px] text-[#949494] uppercase">средний {c.avg_check}₽</span>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap gap-[6px] mb-[8px]">
-                        <span className="bg-[#F2F2F7] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">📦 {c.orders_count} зак.</span>
+                        <span className="bg-[#F4F0FB] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#333] uppercase">📦 {c.orders_count} зак.</span>
                         {c.delivery_count > 0 && <span className="bg-[#E5F4FF] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#0088CC] uppercase">🛵 {c.delivery_count}</span>}
                         {c.pickup_count > 0 && <span className="bg-[#FFF4E5] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#FFB800] uppercase">🛍 {c.pickup_count}</span>}
                         {c.avg_days_between > 0 && <span className="bg-[#F0E5FF] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#9C27B0] uppercase">🔁 ~{c.avg_days_between} дн.</span>}
                         {c.source && c.source !== 'direct' && <span className="bg-[#E5FFE9] px-[8px] py-[4px] rounded-[8px] font-['Arial'] font-bold text-[9px] text-[#14a800] uppercase">🏷 {c.source}</span>}
                       </div>
 
-                      <div className="flex items-center justify-between pt-[8px] border-t border-[#F2F2F7]">
+                      <div className="flex items-center justify-between pt-[8px] border-t border-[#F4F0FB]">
                         <span className="font-['Arial'] font-bold text-[10px] text-[#666]">
-                          🥤 <span className="text-[#FF008C]">{c.favorite_drink}</span> ({c.favorite_count}x)
+                          🥤 <span className="text-[#5C4591]">{c.favorite_drink}</span> ({c.favorite_count}x)
                         </span>
                         <span className="font-['Arial'] font-bold text-[9px] text-[#949494] uppercase">
                           {daysSinceLast === 0 ? '🕒 сегодня' : daysSinceLast === 1 ? '🕒 вчера' : `🕒 ${daysSinceLast} дн.`} {isOpen ? '▲' : '▼'}
@@ -376,7 +376,7 @@ export default function ClientsPage() {
                           <div className="p-[14px] flex flex-col gap-[12px]">
                             {/* Привычки */}
                             <div className="flex flex-col gap-[6px]">
-                              <span className="font-['Benzin'] font-extrabold text-[9px] text-[#FF008C] uppercase">📊 Привычки</span>
+                              <span className="font-extrabold text-[9px] text-[#5C4591] uppercase">📊 Привычки</span>
                               {c.fav_weekday >= 0 && (
                                 <span className="font-['Arial'] font-bold text-[10px] text-[#333]">📅 Чаще заказывает: <span className="text-[#9C27B0]">{WEEKDAYS_FULL[c.fav_weekday]}</span></span>
                               )}
@@ -391,12 +391,12 @@ export default function ClientsPage() {
 
                             {/* График по дням недели */}
                             <div className="flex flex-col gap-[4px]">
-                              <span className="font-['Benzin'] font-extrabold text-[9px] text-[#FF008C] uppercase">📆 По дням недели</span>
+                              <span className="font-extrabold text-[9px] text-[#5C4591] uppercase">📆 По дням недели</span>
                               <div className="flex items-end justify-between gap-[3px] h-[44px]">
                                 {c.weekday_freq.map((cnt, i) => (
                                   <div key={i} className="flex-1 flex flex-col items-center justify-end gap-[2px] h-full">
                                     <div
-                                      className={`w-full rounded-[3px] ${cnt > 0 ? 'bg-gradient-to-t from-[#FF008C] to-[#FF00EE]' : 'bg-[#E5E5EA]'}`}
+                                      className={`w-full rounded-[3px] ${cnt > 0 ? 'bg-gradient-to-t from-[#5C4591] to-[#5C4591]' : 'bg-[#E5E5EA]'}`}
                                       style={{ height: `${Math.max((cnt / maxWd) * 100, 6)}%` }}
                                       title={`${cnt} зак.`}
                                     />
@@ -409,11 +409,11 @@ export default function ClientsPage() {
                             {/* Топ напитков */}
                             {c.top_drinks.length > 0 && (
                               <div className="flex flex-col gap-[4px]">
-                                <span className="font-['Benzin'] font-extrabold text-[9px] text-[#FF008C] uppercase">🏆 Топ напитков</span>
+                                <span className="font-extrabold text-[9px] text-[#5C4591] uppercase">🏆 Топ напитков</span>
                                 {c.top_drinks.map((d, i) => (
                                   <div key={i} className="flex items-center justify-between">
                                     <span className="font-['Arial'] font-bold text-[10px] text-[#333]">{i + 1}. {d.name}</span>
-                                    <span className="font-['Arial'] font-bold text-[10px] text-[#FF008C]">{d.qty}x</span>
+                                    <span className="font-['Arial'] font-bold text-[10px] text-[#5C4591]">{d.qty}x</span>
                                   </div>
                                 ))}
                               </div>
@@ -421,7 +421,7 @@ export default function ClientsPage() {
 
                             {/* История заказов */}
                             <div className="flex flex-col gap-[4px]">
-                              <span className="font-['Benzin'] font-extrabold text-[9px] text-[#FF008C] uppercase">🧾 История ({c.history.length})</span>
+                              <span className="font-extrabold text-[9px] text-[#5C4591] uppercase">🧾 История ({c.history.length})</span>
                               <div className="flex flex-col gap-[6px] max-h-[200px] overflow-y-auto no-scrollbar">
                                 {c.history.map((h) => (
                                   <div key={h.id} className="bg-white rounded-[10px] p-[8px] border border-[#E5E5EA]">
@@ -430,7 +430,7 @@ export default function ClientsPage() {
                                         {new Date(h.date).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}
                                         <span className="text-[#949494]"> · {WEEKDAYS[(new Date(h.date).getDay() + 6) % 7]}</span>
                                       </span>
-                                      <span className="font-['Benzin'] font-extrabold text-[10px] text-[#14FF00]">{h.total}₽</span>
+                                      <span className="font-extrabold text-[10px] text-[#0DAA00]">{h.total}₽</span>
                                     </div>
                                     <span className="font-['Arial'] font-bold text-[8px] text-[#949494] uppercase">
                                       {h.type === 'delivery' ? '🛵 Доставка' : '🛍 Самовывоз'}{h.time ? ` · к ${h.time}` : ''}
@@ -445,7 +445,7 @@ export default function ClientsPage() {
                             <button
                               onClick={() => toggleHide(c.phone, !showHidden)}
                               disabled={busy === c.phone}
-                              className={`w-full h-[38px] rounded-[10px] font-['Arial'] font-bold text-[10px] uppercase active:scale-95 disabled:opacity-50 ${showHidden ? 'bg-[#14FF00] text-white' : 'bg-[#FFE5E5] text-[#FF0040]'}`}
+                              className={`w-full h-[38px] rounded-[10px] font-['Arial'] font-bold text-[10px] uppercase active:scale-95 disabled:opacity-50 ${showHidden ? 'bg-[#0DAA00] text-white' : 'bg-[#FFE5E5] text-[#FF0040]'}`}
                             >
                               {busy === c.phone ? '...' : showHidden ? '↩️ Вернуть в базу' : '🙈 Это сотрудник / тест — скрыть'}
                             </button>
