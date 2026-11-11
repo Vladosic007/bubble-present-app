@@ -3,10 +3,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft, IconCup, IconMinus, IconPlus, IconTrash, IconCake, IconCookie,
-  IconUser, IconTicket, IconChevronRight, IconQrcode, IconCash, IconClock,
+  IconUser, IconTicket, IconChevronRight, IconQrcode, IconCash, IconClock, IconMapPin,
 } from '@tabler/icons-react';
 import { useCartStore } from '../../store/cartStore';
 import { getOrderToken, resetOrderToken } from '../../lib/orderToken';
+import { formatPhoneDigits, extractPhoneDigits, handlePhoneInput } from '../../lib/phone';
+import AddressMapPicker from '../../components/AddressMapPicker';
 import { DEV_DESSERTS, type Dessert } from '../../lib/devSeed';
 
 type Pay = 'sbp' | 'cash';
@@ -21,6 +23,7 @@ export default function CartPage() {
   const [address, setAddress] = useState('');
   const [email, setEmail] = useState('');
   const [editData, setEditData] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [timeMode, setTimeMode] = useState<'asap' | 'time'>('asap');
   const [orderTime, setOrderTime] = useState('');
 
@@ -38,7 +41,7 @@ export default function CartPage() {
       const p = localStorage.getItem('bubble_user_phone') || '';
       const a = localStorage.getItem('bubble_user_address') || '';
       const e = localStorage.getItem('bubble_user_email') || '';
-      setName(n); setPhone(p); setAddress(a); setEmail(e);
+      setName(n); setPhone(p ? formatPhoneDigits(extractPhoneDigits(p)) : ''); setAddress(a); setEmail(e);
       if (!n || !p) setEditData(true); // первый раз — показываем форму
     } catch {}
   }, []);
@@ -72,7 +75,7 @@ export default function CartPage() {
   const saveData = () => {
     try {
       localStorage.setItem('bubble_user_name', name.trim());
-      localStorage.setItem('bubble_user_phone', phone.trim());
+      localStorage.setItem('bubble_user_phone', phone.replace(/[\s\-()]/g, '')); // чистый номер
       localStorage.setItem('bubble_user_address', address.trim());
       if (email.trim()) localStorage.setItem('bubble_user_email', email.trim());
     } catch {}
@@ -195,8 +198,13 @@ export default function CartPage() {
       ) : (
         <div className="bg-surface rounded-[14px] p-[12px] mb-[12px] flex flex-col gap-[8px]">
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Имя" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
-          <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="Телефон +7…" inputMode="tel" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
-          {orderType === 'delivery' && <input value={address} onChange={e => setAddress(e.target.value)} placeholder="Адрес доставки" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />}
+          <input value={phone || '+7'} onChange={e => setPhone(handlePhoneInput(phone, e.target.value))} placeholder="+7 (999) 000-00-00" inputMode="tel" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
+          {orderType === 'delivery' && (
+            <div className="relative">
+              <input value={address} onChange={e => setAddress(e.target.value)} placeholder="Адрес доставки" className="w-full h-[40px] bg-tint rounded-[10px] px-3 pr-[42px] text-[13px] outline-none" />
+              <button onClick={() => setMapOpen(true)} className="absolute right-[10px] top-1/2 -translate-y-1/2 text-accent active:scale-90" title="Выбрать на карте"><IconMapPin size={20} /></button>
+            </div>
+          )}
           <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email для чека (необязательно)" inputMode="email" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
           <div className="flex gap-[8px]">
             <button onClick={() => setTimeMode('asap')} className={`flex-1 flex items-center justify-center gap-[5px] py-[8px] rounded-[10px] text-[12px] font-bold ${timeMode === 'asap' ? 'bg-accent text-cream' : 'bg-tint text-muted'}`}><IconClock size={15} />Побыстрее</button>
@@ -236,6 +244,8 @@ export default function CartPage() {
           <span>{total} ₽{promo && <span className="text-[12px] text-cream/60 line-through ml-[6px]">{subtotal}</span>}</span>
         </button>
       </div>
+
+      <AddressMapPicker open={mapOpen} onClose={() => setMapOpen(false)} onPick={(a) => setAddress(a)} />
     </div>
   );
 }
