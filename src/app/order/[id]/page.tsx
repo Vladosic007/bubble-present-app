@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { IconArrowLeft, IconCheck, IconMoped, IconPhone, IconCup } from '@tabler/icons-react';
+import { IconArrowLeft, IconCheck, IconMoped, IconPhone, IconCup, IconClockHour3 } from '@tabler/icons-react';
 
 type OrderStatus = { status: string; created_at: string; order_type: string; items: string; total: number };
 
@@ -22,7 +22,7 @@ const STEPS = {
 } as const;
 
 const ORDER_IDX: Record<string, number> = {
-  pending_payment: -1, accepted: 0, preparing: 1,
+  pending_payment: -1, review_payment: -1, accepted: 0, preparing: 1,
   ready_for_courier: 2, on_the_way: 2, delivering: 2, ready_for_pickup: 2, completed: 3,
 };
 
@@ -69,6 +69,13 @@ export default function OrderStatusPage() {
         <div className="flex items-center gap-[8px]"><button onClick={() => router.push('/profile')} className="active:scale-90"><IconArrowLeft size={21} /></button><span className="text-[16px] font-bold">Заказ #{id}</span></div>
         <span className="text-[11px] text-accent bg-tint px-[10px] py-[4px] rounded-full">{isDelivery ? 'Доставка' : 'Самовывоз'}</span>
       </div>
+
+      {curIdx < 0 && (
+        <div className="bg-[#FFF4D6] text-[#9A6B00] rounded-[14px] p-[13px] mb-[14px] flex items-center gap-[9px]">
+          <IconClockHour3 size={20} className="shrink-0" />
+          <span className="text-[13px] font-semibold">{o.status === 'review_payment' ? 'Проверяем оплату — как подтвердим, сразу начнём готовить' : 'Ждём оплату заказа'}</span>
+        </div>
+      )}
 
       <div className="bg-surface rounded-[14px] p-[14px] mb-[14px]">
         <div className="text-[12px] text-muted mb-[2px]">Осталось примерно</div>

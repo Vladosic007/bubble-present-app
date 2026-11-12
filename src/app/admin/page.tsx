@@ -7,10 +7,45 @@ import {
 } from '@tabler/icons-react';
 
 const STATUS_LABEL: Record<string, string> = {
-  pending_payment: 'Ждёт оплаты', accepted: 'Принят', preparing: 'Готовится',
+  pending_payment: 'Ждёт оплаты', review_payment: 'Проверка оплаты', accepted: 'Принят', preparing: 'Готовится',
   ready_for_courier: 'Готов, ждёт курьера', on_the_way: 'В пути', delivering: 'В пути',
   ready_for_pickup: 'Готов к выдаче', completed: 'Завершён', cancelled: 'Отменён',
 };
+
+// Чек заказа (приватный бакет) — тянем подписанную ссылку по админ-ключу
+function ReceiptView({ id, meta, adminKey }: { id: number; meta: any; adminKey: string }) {
+  const [url, setUrl] = useState('');
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/admin/receipt?id=${id}`, { headers: { 'x-admin-key': adminKey } })
+      .then(r => r.json()).then(j => { if (alive && j.url) setUrl(j.url); }).catch(() => {});
+    return () => { alive = false; };
+  }, [id, adminKey]);
+  const okSum = meta?.ocr_passed;
+  return (
+    <div className="bg-tint rounded-[12px] p-[8px]">
+      <div className="flex items-center gap-[8px]">
+        {url ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={url} alt="чек" onClick={() => setOpen(true)} className="w-[64px] h-[84px] object-cover rounded-[8px] bg-surface cursor-pointer" />
+        ) : <div className="w-[64px] h-[84px] rounded-[8px] bg-surface flex items-center justify-center text-[10px] text-muted">чек…</div>}
+        <div className="flex-1 min-w-0 text-[11px]">
+          <div className={`font-bold ${okSum ? 'text-[#1C7A3D]' : 'text-[#C0392B]'}`}>{okSum ? '✓ сумма совпала' : '⚠ сумму не распознали'}</div>
+          <div className="text-muted mt-[2px]">проверено: {(meta?.markers || []).join(', ') || '—'}</div>
+          {meta?.manual && <div className="text-[#C0392B] mt-[2px]">отправлен вручную — смотри внимательно</div>}
+          <div className="text-muted mt-[2px]">нажми на чек, чтобы открыть</div>
+        </div>
+      </div>
+      {open && url && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-[16px]" onClick={() => setOpen(false)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="чек" className="max-w-full max-h-full rounded-[10px]" />
+        </div>
+      )}
+    </div>
+  );
+}
 
 // Следующий статус и подпись кнопки, по текущему статусу и типу заказа
 function nextStep(status: string, type: string): { to: string; label: string } | null {
@@ -82,6 +117,11 @@ export default function AdminPage() {
     setOrders(os => os.map(o => o.id === id ? { ...o, status: to } : o));
     await fetch('/api/admin/order-status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ orderId: id, status: to }) }).catch(() => {});
   };
+  // «Оплата пришла» — заказ уходит баристам (первое уведомление в ВК шлёт сервер)
+  const confirmPayment = async (id: number) => {
+    setOrders(os => os.map(o => o.id === id ? { ...o, status: 'accepted' } : o));
+    await fetch('/api/admin/confirm-payment', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ orderId: id }) }).catch(() => {});
+  };
   const toggleDrink = async (id: number, cur: boolean) => {
     setDrinks(ds => ds.map(d => d.id === id ? { ...d, is_active: !cur } : d));
     await fetch('/api/admin/drink-toggle', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ id, is_active: !cur }) }).catch(() => {});
@@ -131,7 +171,9 @@ export default function AdminPage() {
     );
   }
 
-  const activeOrders = orders.filter(o => showDone || !['completed', 'cancelled'].includes(o.status));
+  const activeOrders = orders
+    .filter(o => showDone || !['completed', 'cancelled'].includes(o.status))
+    .sort((a, b) => (b.status === 'review_payment' ? 1 : 0) - (a.status === 'review_payment' ? 1 : 0));
   const TABS: [typeof tab, string, React.ReactNode][] = [
     ['orders', 'Заказы', <IconReceipt size={16} key="o" />], ['drinks', 'Напитки', <IconCup size={16} key="d" />],
     ['toppings', 'Добавки', <IconFilter size={16} key="t" />], ['promos', 'Промокоды', <IconTicket size={16} key="p" />],
@@ -161,16 +203,28 @@ export default function AdminPage() {
           {activeOrders.length === 0 ? <div className="text-center text-muted text-[13px] mt-[40px]">Заказов нет</div> : activeOrders.map(o => {
             const step = nextStep(o.status, o.order_type);
             const done = o.status === 'completed', cancelled = o.status === 'cancelled';
+            const review = o.status === 'review_payment';
             return (
-              <div key={o.id} className={`bg-surface rounded-[14px] p-[12px] mb-[10px] ${done ? 'opacity-60' : ''}`}>
+              <div key={o.id} className={`bg-surface rounded-[14px] p-[12px] mb-[10px] ${done ? 'opacity-60' : ''} ${review ? 'ring-[1.5px] ring-accent' : ''}`}>
                 <div className="flex items-center justify-between mb-[6px]">
                   <span className="text-[13px] font-bold">#{o.id} · {o.order_type === 'delivery' ? 'Доставка' : 'Самовывоз'}</span>
-                  <span className={`text-[11px] font-bold px-[8px] py-[3px] rounded-full ${cancelled ? 'bg-[#FBE9E7] text-[#C0392B]' : done ? 'bg-tint text-muted' : 'bg-accent/10 text-accent'}`}>{STATUS_LABEL[o.status] || o.status}</span>
+                  <span className={`text-[11px] font-bold px-[8px] py-[3px] rounded-full ${cancelled ? 'bg-[#FBE9E7] text-[#C0392B]' : done ? 'bg-tint text-muted' : review ? 'bg-[#FFF4D6] text-[#9A6B00]' : 'bg-accent/10 text-accent'}`}>{STATUS_LABEL[o.status] || o.status}</span>
                 </div>
                 <div className="text-[12px] text-muted mb-[2px]">{o.customer_name} · {o.phone}</div>
                 {o.order_type === 'delivery' && o.address && <div className="text-[12px] text-muted mb-[2px]">{o.address}</div>}
                 <div className="text-[12px] mb-[8px]">{itemsSummary(o.items)} · <b>{o.total} ₽</b>{o.order_time ? ` · к ${o.order_time}` : ''}</div>
-                {!done && !cancelled && (
+
+                {review && (
+                  <div className="mb-[8px] flex flex-col gap-[8px]">
+                    <ReceiptView id={o.id} meta={o.receipt_meta} adminKey={adminKey} />
+                    <div className="flex gap-[8px]">
+                      <button onClick={() => confirmPayment(o.id)} className="flex-1 flex items-center justify-center gap-[5px] h-[40px] bg-[#1C7A3D] text-white rounded-[10px] text-[12.5px] font-bold active:scale-95"><IconCheck size={16} />Оплата пришла</button>
+                      <button onClick={() => { if (window.confirm('Деньги не пришли — отклонить заказ?')) setStatus(o.id, 'cancelled'); }} className="px-[14px] h-[40px] bg-tint text-[#C0392B] rounded-[10px] text-[12.5px] font-bold active:scale-95">Отклонить</button>
+                    </div>
+                  </div>
+                )}
+
+                {!done && !cancelled && !review && (
                   <div className="flex gap-[8px]">
                     {step && <button onClick={() => setStatus(o.id, step.to)} className="flex-1 flex items-center justify-center gap-[5px] h-[38px] bg-accent text-cream rounded-[10px] text-[12px] font-bold active:scale-95"><IconCheck size={15} />{step.label}</button>}
                     <button onClick={() => { if (window.confirm('Отменить заказ?')) setStatus(o.id, 'cancelled'); }} className="w-[44px] h-[38px] bg-tint text-[#C0392B] rounded-[10px] flex items-center justify-center active:scale-90"><IconX size={16} /></button>

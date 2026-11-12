@@ -10,6 +10,7 @@ import { getOrderToken, resetOrderToken } from '../../lib/orderToken';
 import { formatPhoneDigits, extractPhoneDigits, handlePhoneInput } from '../../lib/phone';
 import AddressMapPicker from '../../components/AddressMapPicker';
 import { DEV_DESSERTS, type Dessert } from '../../lib/devSeed';
+import { PAYMENT_MODE } from '../../lib/paymentConfig';
 
 type Pay = 'sbp' | 'cash';
 
@@ -104,6 +105,15 @@ export default function CartPage() {
       });
       const cd = await createRes.json();
       if (!createRes.ok || !cd.id) { alert(cd.message || 'Не удалось создать заказ'); setBusy(false); return; }
+
+      // ВРЕМЕННО (смена банка): перевод по СБП — уводим на экран реквизитов + загрузки чека.
+      // client_token тут НЕ сбрасываем — он нужен на /pay для авторизации загрузки чека.
+      if (PAYMENT_MODE === 'sbp_manual') {
+        addActiveOrder(cd.id, 'pending_payment', new Date(cd.created_at).getTime());
+        clearCart();
+        router.push(`/pay/${cd.id}`);
+        return;
+      }
 
       const payRes = await fetch('/api/payment', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -233,14 +243,14 @@ export default function CartPage() {
 
       {/* Способ оплаты */}
       <div className="flex gap-[8px] mb-[14px]">
-        <button onClick={() => setPay('sbp')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'sbp' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconQrcode size={16} className={pay === 'sbp' ? 'text-accent' : ''} />СБП / карта</button>
+        <button onClick={() => setPay('sbp')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'sbp' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconQrcode size={16} className={pay === 'sbp' ? 'text-accent' : ''} />{PAYMENT_MODE === 'sbp_manual' ? 'Перевод по СБП' : 'СБП / карта'}</button>
         <button onClick={() => setPay('cash')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'cash' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconCash size={16} />Наличные</button>
       </div>
 
       {/* Итог + оплатить */}
       <div className="fixed bottom-0 left-0 right-0 max-w-[440px] mx-auto px-[14px] pb-[14px] pt-[6px] bg-base/95 backdrop-blur">
         <button onClick={checkout} disabled={busy} className="w-full flex items-center justify-between bg-accent text-cream rounded-[14px] px-[16px] py-[14px] text-[15px] font-bold active:scale-[0.99] disabled:opacity-60 shadow-[0_8px_24px_rgba(92,69,145,0.35)]">
-          <span>{busy ? 'Оформляем…' : 'Оплатить'}</span>
+          <span>{busy ? 'Оформляем…' : PAYMENT_MODE === 'sbp_manual' ? 'К оплате по СБП' : 'Оплатить'}</span>
           <span>{total} ₽{promo && <span className="text-[12px] text-cream/60 line-through ml-[6px]">{subtotal}</span>}</span>
         </button>
       </div>
