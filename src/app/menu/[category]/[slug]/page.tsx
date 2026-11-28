@@ -111,7 +111,7 @@ export default function DrinkCardPage() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={drink.image} alt={drink.name} className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center"><IconCup size={52} className="text-lavender" /></span>
+          <span className="absolute inset-0 flex items-center justify-center text-[64px] font-extrabold text-lavender/50">{(drink.name || '•')[0]}</span>
         )}
         <button onClick={() => router.back()} className="absolute top-[12px] left-[12px] w-[34px] h-[34px] rounded-full bg-surface flex items-center justify-center shadow active:scale-95 transition-transform">
           <IconArrowLeft size={19} className="text-ink" />

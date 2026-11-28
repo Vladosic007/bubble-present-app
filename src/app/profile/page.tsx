@@ -7,7 +7,7 @@ import {
   IconPhone, IconBrandTelegram, IconX, IconBrandVk,
 } from '@tabler/icons-react';
 import { useCartStore } from '../../store/cartStore';
-import { SUPPORT_PHONE, SUPPORT_TG } from '../../lib/paymentConfig';
+import { SUPPORT_PHONE, SUPPORT_TG, supportPhoneDisplay } from '../../lib/paymentConfig';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -42,6 +42,7 @@ export default function ProfilePage() {
   const [contactOpen, setContactOpen] = useState(false);
   const [notifState, setNotifState] = useState<'default' | 'granted' | 'denied' | 'unsupported'>('default');
   const [notifBusy, setNotifBusy] = useState(false);
+  const [blocked, setBlocked] = useState<{ blocked: boolean; kind?: string }>({ blocked: false });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -73,8 +74,14 @@ export default function ProfilePage() {
     if (ph) {
       fetch(`/api/history?phone=${encodeURIComponent(ph)}`)
         .then(r => r.json()).then(j => setHistory((j.orders || []).filter((o: HistoryOrder) => o.status !== 'cancelled'))).catch(() => {});
+      fetch(`/api/blocked?phone=${encodeURIComponent(ph)}`)
+        .then(r => r.json()).then(j => setBlocked(j || { blocked: false })).catch(() => {});
     }
   }, []);
+
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  const isStandalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)')?.matches || (navigator as any).standalone === true);
 
   const repeat = (o: HistoryOrder) => {
     try {
@@ -101,6 +108,15 @@ export default function ProfilePage() {
         <div className="w-[52px] h-[52px] rounded-full bg-tint flex items-center justify-center text-accent font-bold text-[18px]">{(name || 'Г')[0].toUpperCase()}</div>
         <div><div className="text-[15px] font-bold">{name || 'Гость'}</div><div className="text-[13px] text-muted">{phone || 'телефон не указан'}</div></div>
       </div>
+
+      {/* Блокировка */}
+      {blocked.blocked && (
+        <div className="bg-[#FBE9E7] rounded-[14px] p-[13px] mb-[16px]">
+          <div className="text-[13px] font-bold text-[#C0392B] mb-[3px]">Доступ к заказам ограничен</div>
+          <div className="text-[12px] text-[#C0392B]/90 mb-[10px]">{blocked.kind === 'perm' ? 'Номер заблокирован за повторную неявку на доставку.' : 'Заказ был отменён из-за неявки. Чтобы снять блокировку, напишите в поддержку.'}</div>
+          {SUPPORT_TG && <a href={`https://t.me/${SUPPORT_TG}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-[6px] h-[38px] px-[14px] bg-[#C0392B] text-white rounded-[10px] text-[12px] font-bold"><IconBrandTelegram size={16} />Написать в поддержку</a>}
+        </div>
+      )}
 
       {/* Активный заказ */}
       {active.map(o => {
@@ -151,15 +167,26 @@ export default function ProfilePage() {
           <div onClick={e => e.stopPropagation()} className="w-full max-w-[320px] bg-surface rounded-[18px] p-[20px] flex flex-col items-center gap-[12px] text-center">
             <div className="w-[48px] h-[48px] rounded-full bg-accent/10 text-accent flex items-center justify-center"><IconBell size={24} /></div>
             <div className="text-[15px] font-bold">Уведомления о заказе</div>
-            <div className="text-[12.5px] text-muted">Пришлём пуш, когда заказ примут, начнут готовить и когда он будет готов.</div>
-            {notifState === 'unsupported' ? (
-              <div className="text-[12px] text-muted">На этом устройстве пуши не поддерживаются. Добавь приложение на экран «Домой» и попробуй снова.</div>
+            <div className="text-[12.5px] text-muted">Пришлём уведомление, когда заказ примут, начнём готовить и когда он будет готов.</div>
+            {isIOS && !isStandalone ? (
+              <div className="text-[12px] text-muted text-left leading-[1.7] bg-tint rounded-[12px] p-[12px]">
+                <b className="text-ink">На iPhone</b> уведомления работают только из приложения на экране «Домой»:<br />
+                1. Нажмите «Поделиться» <span className="text-accent">↑</span> внизу Safari.<br />
+                2. Выберите «На экран „Домой“».<br />
+                3. Откройте приложение с новой иконки.<br />
+                4. Вернитесь сюда и нажмите «Включить».
+              </div>
             ) : notifState === 'granted' ? (
               <div className="text-[13px] font-semibold text-[#1C7A3D]">✓ Уведомления включены</div>
             ) : notifState === 'denied' ? (
-              <div className="text-[12px] text-muted">Уведомления отключены в настройках браузера. Включи их для сайта вручную.</div>
+              <div className="text-[12px] text-muted">Уведомления отключены в настройках. Разрешите их для сайта в настройках браузера или телефона и вернитесь.</div>
+            ) : notifState === 'unsupported' ? (
+              <div className="text-[12px] text-muted">Это устройство или браузер не поддерживает уведомления.</div>
             ) : (
-              <button onClick={enablePush} disabled={notifBusy} className="h-[44px] w-full bg-accent text-cream rounded-[12px] font-bold text-[13px] disabled:opacity-60">{notifBusy ? 'Включаем…' : 'Включить уведомления'}</button>
+              <>
+                <div className="text-[12px] text-muted"><b className="text-ink">На Android</b>: нажмите кнопку ниже и разрешите уведомления во всплывающем окне.</div>
+                <button onClick={enablePush} disabled={notifBusy} className="h-[44px] w-full bg-accent text-cream rounded-[12px] font-bold text-[13px] disabled:opacity-60">{notifBusy ? 'Включаем…' : 'Включить уведомления'}</button>
+              </>
             )}
             <button onClick={() => setNotifOpen(false)} className="text-[12px] text-muted">Закрыть</button>
           </div>
@@ -175,7 +202,7 @@ export default function ProfilePage() {
               <button onClick={() => setContactOpen(false)} className="text-muted active:scale-90"><IconX size={20} /></button>
             </div>
             <a href={`tel:${SUPPORT_PHONE}`} className="flex items-center gap-[10px] bg-tint rounded-[12px] px-[12px] py-[11px] active:scale-[0.99]">
-              <IconPhone size={19} className="text-accent" /><span className="text-[13px] font-semibold flex-1">Позвонить</span><span className="text-[12px] text-muted">{SUPPORT_PHONE}</span>
+              <IconPhone size={19} className="text-accent" /><span className="text-[13px] font-semibold flex-1">Позвонить</span><span className="text-[12px] text-muted">{supportPhoneDisplay()}</span>
             </a>
             {SUPPORT_TG && (
               <a href={`https://t.me/${SUPPORT_TG}`} target="_blank" rel="noreferrer" className="flex items-center gap-[10px] bg-tint rounded-[12px] px-[12px] py-[11px] active:scale-[0.99]">

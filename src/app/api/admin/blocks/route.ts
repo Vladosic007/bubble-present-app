@@ -15,12 +15,26 @@ export async function GET(req: Request) {
   return NextResponse.json({ blocks: data || [] });
 }
 
-// Снять блокировку (клиент объяснился через поддержку)
+// id → снять блокировку; phone/address → заблокировать вручную
 export async function POST(req: Request) {
   if (!auth(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
-  const { id } = await req.json();
-  if (!id) return NextResponse.json({ error: 'missing' }, { status: 400 });
-  const { error } = await supabaseAdmin.from('blocks').update({ active: false, updated_at: new Date().toISOString() }).eq('id', id);
+  const body = await req.json();
+
+  if (body.id) {
+    const { error } = await supabaseAdmin.from('blocks').update({ active: false, updated_at: new Date().toISOString() }).eq('id', body.id);
+    if (error) return NextResponse.json({ error: 'db' }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
+  // Ручная блокировка по номеру и/или адресу
+  const cleanPhone = String(body.phone || '').replace(/\D/g, '').replace(/^8/, '7');
+  const addr = String(body.address || '').trim();
+  if (!cleanPhone && !addr) return NextResponse.json({ error: 'missing', message: 'Укажи номер или адрес' }, { status: 400 });
+  const kind = body.kind === 'perm' ? 'perm' : 'temp';
+  const { data, error } = await supabaseAdmin.from('blocks').insert([{
+    phone: cleanPhone || null, address: addr || null, kind, strikes: 1,
+    reason: 'заблокирован вручную', active: true,
+  }]).select();
   if (error) return NextResponse.json({ error: 'db' }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, block: data?.[0] || null });
 }

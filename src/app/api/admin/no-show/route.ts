@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { sendToPhone } from '@/lib/push';
 
 export const runtime = 'nodejs';
 
@@ -38,6 +39,13 @@ export async function POST(req: Request) {
     }
 
     await supabaseAdmin.from('orders').update({ status: 'cancelled', status_updated_at: new Date().toISOString() }).eq('id', orderId);
+
+    // Уведомляем клиента о блокировке (если включены пуши)
+    await sendToPhone(cleanPhone, {
+      title: 'Доступ к заказам ограничен',
+      body: 'Заказ отменён из-за неявки. Чтобы снять блокировку, напишите в поддержку.',
+      url: '/profile',
+    }).catch(() => {});
 
     return NextResponse.json({ ok: true, kind });
   } catch (e) {

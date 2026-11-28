@@ -91,7 +91,7 @@ function HomeInner() {
           <span className="flex items-center gap-[5px] text-[13px]"><IconMapPin size={17} className="text-accent" /> Таганрог</span>
           <Link href="/profile" className="w-[34px] h-[34px] rounded-full bg-accent text-cream flex items-center justify-center font-bold text-[14px] active:scale-95 transition-transform">В</Link>
         </div>
-        <div className="text-[19px] font-extrabold mb-[2px]">bubble present</div>
+        <div className="text-[19px] font-extrabold mb-[2px]">Bubble Present</div>
         <div className="flex items-center gap-[5px] text-[12px] text-muted mb-[14px]">good drinks. good mood. <IconSparkles size={13} className="text-lavender" /></div>
 
         {/* Самовывоз / Доставка */}
@@ -177,14 +177,12 @@ function DrinkCard({ d, orderType, onAdd }: { d: MenuDrink; orderType: 'pickup' 
   const catSeg = CAT_SLUG[d.category] || 'tea';
   const [spark, setSpark] = useState(false);
   const handleAdd = (e: React.MouseEvent) => { e.preventDefault(); onAdd(); setSpark(true); setTimeout(() => setSpark(false), 550); };
-  const tempIcon = d.temp_type === 'cold_only' ? '❄️' : d.temp_type === 'hot_only' ? '🔥' : '';
   return (
     <div className="bg-surface rounded-[14px] overflow-hidden">
       <Link href={`/menu/${catSeg}/${d.slug}`} className="block aspect-[3/4] img-ph relative">
-        {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <span className="absolute inset-0 flex items-center justify-center"><IconCup size={30} className="text-lavender" /></span>}
+        {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <span className="absolute inset-0 flex items-center justify-center text-[40px] font-extrabold text-lavender/50">{(d.name || '•')[0]}</span>}
         {d.badge === 'hit' && <span className="absolute top-[8px] left-[8px] text-[9px] font-bold bg-accent text-cream px-[7px] py-[2px] rounded-full">ХИТ</span>}
         {d.badge === 'new' && <span className="absolute top-[8px] left-[8px] text-[9px] font-bold bg-[#E0144C] text-white px-[7px] py-[2px] rounded-full">NEW</span>}
-        {tempIcon && <span className="absolute top-[7px] right-[8px] text-[13px] drop-shadow">{tempIcon}</span>}
       </Link>
       <div className="px-[10px] py-[9px]">
         <div className="text-[13px] font-semibold mb-[6px] truncate">{d.name}</div>

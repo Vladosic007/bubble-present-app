@@ -201,6 +201,7 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [promocodes, setPromocodes] = useState<any[]>([]);
   const [blocks, setBlocks] = useState<any[]>([]);
+  const [nb, setNb] = useState({ phone: '', address: '', kind: 'temp' });
   const [loading, setLoading] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [editDrink, setEditDrink] = useState<any | undefined>(undefined); // undefined=закрыто, null=новый, объект=правка
@@ -267,6 +268,12 @@ export default function AdminPage() {
   const unblock = async (id: number) => {
     setBlocks(bs => bs.filter(b => b.id !== id));
     await fetch('/api/admin/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ id }) }).catch(() => {});
+  };
+  const blockManual = async () => {
+    if (!nb.phone.trim() && !nb.address.trim()) { alert('Укажи номер или адрес'); return; }
+    const res = await fetch('/api/admin/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify(nb) }).catch(() => null);
+    if (res && res.ok) { setNb({ phone: '', address: '', kind: 'temp' }); fetchBlocks(); }
+    else alert('Не удалось заблокировать');
   };
   const toggleDrink = async (id: number, cur: boolean) => {
     setDrinks(ds => ds.map(d => d.id === id ? { ...d, is_active: !cur } : d));
@@ -457,9 +464,24 @@ export default function AdminPage() {
       {tab === 'blocks' && (
         <div className="flex flex-col gap-[8px]">
           <div className="flex items-center justify-between mb-[2px]">
-            <span className="text-[12px] text-muted">Заблокированы за неявку</span>
+            <span className="text-[12px] text-muted">Заблокированы</span>
             <button onClick={fetchBlocks} className="flex items-center gap-[5px] text-[12px] text-accent font-semibold"><IconRefresh size={15} />Обновить</button>
           </div>
+
+          {/* Заблокировать вручную */}
+          <div className="bg-surface rounded-[14px] p-[12px] mb-[6px] flex flex-col gap-[8px]">
+            <div className="text-[12px] font-bold text-accent">Заблокировать вручную</div>
+            <input value={nb.phone} onChange={e => setNb({ ...nb, phone: e.target.value })} placeholder="Номер телефона" inputMode="tel" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
+            <input value={nb.address} onChange={e => setNb({ ...nb, address: e.target.value })} placeholder="Адрес (необязательно)" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
+            <div className="flex gap-[8px]">
+              <select value={nb.kind} onChange={e => setNb({ ...nb, kind: e.target.value })} className="flex-1 h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none">
+                <option value="temp">Временно</option>
+                <option value="perm">Навсегда</option>
+              </select>
+              <button onClick={blockManual} className="flex-1 h-[40px] bg-[#C0392B] text-white rounded-[10px] text-[13px] font-bold flex items-center justify-center gap-[5px] active:scale-95"><IconBan size={16} />Заблокировать</button>
+            </div>
+          </div>
+
           {blocks.length === 0 ? <div className="text-center text-muted text-[13px] mt-[30px]">Никто не заблокирован</div> : blocks.map(b => (
             <div key={b.id} className="bg-surface rounded-[12px] px-[12px] py-[10px] flex items-center gap-[10px]">
               <div className="flex-1 min-w-0">

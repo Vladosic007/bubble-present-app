@@ -11,9 +11,14 @@ export const SBP_PHONE_RAW = (process.env.NEXT_PUBLIC_SBP_PHONE || '89959300704'
 export const SBP_BANK = process.env.NEXT_PUBLIC_SBP_BANK || 'Т-Банк';
 export const SBP_NAME = process.env.NEXT_PUBLIC_SBP_NAME || 'Владислав Олегович К.';
 
-// Поддержка (связаться с кофейней / разблокировка). TG — пусто, пока Влад не даст юзернейм.
-export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+79281265120';
-export const SUPPORT_TG = process.env.NEXT_PUBLIC_SUPPORT_TG || ''; // напр. 'bubblepresent' → t.me/bubblepresent
+// Поддержка (связаться с кофейней / разблокировка).
+export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+79002759064';
+export const SUPPORT_TG = process.env.NEXT_PUBLIC_SUPPORT_TG || 'zaotm'; // t.me/zaotm
+
+export function supportPhoneDisplay(): string {
+  const d = SUPPORT_PHONE.replace(/\D/g, '').replace(/^8/, '7').slice(1, 11);
+  return d.length === 10 ? `+7 (${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6, 8)}-${d.slice(8, 10)}` : SUPPORT_PHONE;
+}
 
 // Телефон в виде +7 (XXX) XXX-XX-XX для показа
 export function sbpPhoneDisplay(): string {

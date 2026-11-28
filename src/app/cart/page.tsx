@@ -35,9 +35,9 @@ export default function CartPage() {
   const [promoMsg, setPromoMsg] = useState('');
 
   const [pay, setPay] = useState<Pay>('cash');
-  const [transferWhen, setTransferWhen] = useState<'now' | 'later'>('now');
   const [busy, setBusy] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; address?: string }>({});
 
   useEffect(() => {
     try {
@@ -93,15 +93,26 @@ export default function CartPage() {
     setEditData(false);
   };
 
+  // Проверка полей с понятными сообщениями (что именно не так)
+  const validateFields = () => {
+    const e: { name?: string; phone?: string; address?: string } = {};
+    const nm = name.trim();
+    if (!nm) e.name = 'Укажите имя';
+    else if (!/^[А-Яа-яЁё][А-Яа-яЁё\s-]{1,29}$/.test(nm)) e.name = 'Имя кириллицей, минимум 2 буквы';
+    const cleanPhone = phone.replace(/\D/g, '').replace(/^8/, '7');
+    if (!/^7\d{10}$/.test(cleanPhone)) e.phone = 'Введите корректный номер телефона';
+    if (orderType === 'delivery' && !address.trim()) e.address = 'Укажите адрес доставки';
+    return e;
+  };
+
   const checkout = async () => {
     if (items.length === 0) return;
-    if (!name.trim() || !phone.trim() || (orderType === 'delivery' && !address.trim())) {
-      setEditData(true); alert('Заполни имя, телефон' + (orderType === 'delivery' ? ' и адрес' : '')); return;
-    }
+    const e = validateFields();
+    if (Object.keys(e).length) { setErrors(e); setEditData(true); return; }
+    setErrors({});
     if (classicDelivery && itemCount < CLASSIC_MIN_ITEMS) {
-      alert(`Доставка классики (чай/кофе/какао) — от ${CLASSIC_MIN_ITEMS} напитков. Добавь ещё или возьми самовывоз.`); return;
+      alert(`Доставка чая/кофе/какао — от ${CLASSIC_MIN_ITEMS} напитков. Добавьте ещё позицию или выберите самовывоз.`); return;
     }
-    const prepay = pay === 'transfer' && transferWhen === 'now';
     setBusy(true);
     try {
       const formatted = items.map((it: any) => ({ name: it.name, qty: it.quantity, price: it.price }));
@@ -114,22 +125,19 @@ export default function CartPage() {
           promo_code: promo?.code || null,
           source: (typeof window !== 'undefined' && localStorage.getItem('bubble_source')) || 'direct',
           client_token: getOrderToken(),
-          payment_method: pay, prepay,
+          payment_method: pay,
         }),
       });
       const cd = await createRes.json();
       if (createRes.status === 403 && cd.error === 'blocked') { setBlockedMsg(cd.message || 'Доступ ограничён'); setBusy(false); return; }
-      if (!createRes.ok || !cd.id) { alert(cd.message || 'Не удалось создать заказ'); setBusy(false); return; }
-
-      if (prepay) {
-        // Перевод заранее → экран реквизитов + загрузка чека. Токен НЕ сбрасываем (нужен на /pay).
-        addActiveOrder(cd.id, 'pending_payment', new Date(cd.created_at).getTime());
-        clearCart();
-        router.push(`/pay/${cd.id}`);
-        return;
+      if (!createRes.ok || !cd.id) {
+        if (cd.error === 'bad_name') { setErrors({ name: cd.message || 'Проверьте имя' }); setEditData(true); }
+        else if (cd.error === 'bad_phone') { setErrors({ phone: cd.message || 'Проверьте номер' }); setEditData(true); }
+        else alert(cd.message || 'Не удалось создать заказ');
+        setBusy(false); return;
       }
 
-      // Наличные / перевод по факту → заказ уже принят, уходит баристам. Открываем статус.
+      // Наличные / перевод по факту → заказ принят, уходит баристам. Открываем статус.
       addActiveOrder(cd.id, 'accepted', new Date(cd.created_at).getTime());
       clearCart(); resetOrderToken();
       router.push(`/order/${cd.id}`);
@@ -212,12 +220,21 @@ export default function CartPage() {
         </button>
       ) : (
         <div className="bg-surface rounded-[14px] p-[12px] mb-[12px] flex flex-col gap-[8px]">
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Имя" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
-          <input value={phone || '+7'} onChange={e => setPhone(handlePhoneInput(phone, e.target.value))} placeholder="+7 (999) 000-00-00" inputMode="tel" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
+          <div>
+            <input value={name} onChange={e => { setName(e.target.value); if (errors.name) setErrors(s => ({ ...s, name: undefined })); }} placeholder="Имя" className={`w-full h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none ${errors.name ? 'ring-[1.5px] ring-[#C0392B]' : ''}`} />
+            {errors.name && <div className="text-[11px] text-[#C0392B] mt-[3px] ml-[2px]">{errors.name}</div>}
+          </div>
+          <div>
+            <input value={phone || '+7'} onChange={e => { setPhone(handlePhoneInput(phone, e.target.value)); if (errors.phone) setErrors(s => ({ ...s, phone: undefined })); }} placeholder="+7 (999) 000-00-00" inputMode="tel" className={`w-full h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none ${errors.phone ? 'ring-[1.5px] ring-[#C0392B]' : ''}`} />
+            {errors.phone && <div className="text-[11px] text-[#C0392B] mt-[3px] ml-[2px]">{errors.phone}</div>}
+          </div>
           {orderType === 'delivery' && (
-            <div className="relative">
-              <input value={address} onChange={e => setAddress(e.target.value)} placeholder="Адрес доставки" className="w-full h-[40px] bg-tint rounded-[10px] px-3 pr-[42px] text-[13px] outline-none" />
-              <button onClick={() => setMapOpen(true)} className="absolute right-[10px] top-1/2 -translate-y-1/2 text-accent active:scale-90" title="Выбрать на карте"><IconMapPin size={20} /></button>
+            <div>
+              <div className="relative">
+                <input value={address} onChange={e => { setAddress(e.target.value); if (errors.address) setErrors(s => ({ ...s, address: undefined })); }} placeholder="Адрес доставки" className={`w-full h-[40px] bg-tint rounded-[10px] px-3 pr-[42px] text-[13px] outline-none ${errors.address ? 'ring-[1.5px] ring-[#C0392B]' : ''}`} />
+                <button onClick={() => setMapOpen(true)} className="absolute right-[10px] top-1/2 -translate-y-1/2 text-accent active:scale-90" title="Выбрать на карте"><IconMapPin size={20} /></button>
+              </div>
+              {errors.address && <div className="text-[11px] text-[#C0392B] mt-[3px] ml-[2px]">{errors.address}</div>}
             </div>
           )}
           <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email для чека (необязательно)" inputMode="email" className="h-[40px] bg-tint rounded-[10px] px-3 text-[13px] outline-none" />
@@ -252,17 +269,9 @@ export default function CartPage() {
           <button onClick={() => setPay('cash')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'cash' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconCash size={16} className={pay === 'cash' ? 'text-accent' : ''} />Наличные</button>
           <button onClick={() => setPay('transfer')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'transfer' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconQrcode size={16} className={pay === 'transfer' ? 'text-accent' : ''} />Перевод</button>
         </div>
-        {pay === 'transfer' ? (
-          <>
-            <div className="flex gap-[8px] mt-[8px]">
-              <button onClick={() => setTransferWhen('now')} className={`flex-1 py-[9px] rounded-[10px] text-[12px] font-bold ${transferWhen === 'now' ? 'bg-accent text-cream' : 'bg-tint text-muted'}`}>Оплатить сейчас</button>
-              <button onClick={() => setTransferWhen('later')} className={`flex-1 py-[9px] rounded-[10px] text-[12px] font-bold ${transferWhen === 'later' ? 'bg-accent text-cream' : 'bg-tint text-muted'}`}>По факту</button>
-            </div>
-            <div className="text-[11px] text-muted mt-[6px] ml-[2px]">{transferWhen === 'now' ? 'Переведёшь по СБП и приложишь чек на следующем шаге.' : 'Переведёшь по СБП при получении заказа.'}</div>
-          </>
-        ) : (
-          <div className="text-[11px] text-muted mt-[6px] ml-[2px]">Оплата наличными при получении.</div>
-        )}
+        <div className="text-[11px] text-muted mt-[7px] ml-[2px]">
+          {pay === 'cash' ? 'Оплата наличными при получении заказа.' : 'Перевод по номеру (СБП) по факту — при получении заказа.'}
+        </div>
       </div>
 
       {/* Итог + оформить */}

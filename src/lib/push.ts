@@ -77,14 +77,15 @@ export function getPublicKey(): string {
 // Текст пуша по статусу заказа
 function statusMessage(status: string, orderId: number, orderType: string): PushPayload | null {
   const delivery = orderType === 'delivery';
+  const url = `/order/${orderId}`;
   switch (status) {
-    case 'accepted': return { title: '🆕 Заказ принят!', body: `Заказ #${orderId} принят. Скоро начнём готовить!`, url: '/cart' };
-    case 'preparing': return { title: '🧑‍🍳 Колдуем!', body: `Бариста готовит твой заказ #${orderId}`, url: '/cart' };
-    case 'ready_for_pickup': return { title: '🛍 Заказ готов!', body: `Заказ #${orderId} ждёт тебя. Забегай!`, url: '/cart' };
-    case 'ready_for_courier': return { title: '📦 Почти готово!', body: `Заказ #${orderId} передаём курьеру`, url: '/cart' };
+    case 'accepted': return { title: 'Заказ принят', body: `Заказ #${orderId} принят, скоро начнём готовить.`, url };
+    case 'preparing': return { title: 'Готовим', body: `Бариста готовит ваш заказ #${orderId}.`, url };
+    case 'ready_for_pickup': return { title: 'Заказ готов', body: `Заказ #${orderId} готов к выдаче.`, url };
+    case 'ready_for_courier': return { title: 'Почти готово', body: `Заказ #${orderId} передаём курьеру.`, url };
     case 'delivering':
-    case 'on_the_way': return { title: '🛵 Курьер в пути!', body: `Заказ #${orderId} уже едет к тебе`, url: '/cart' };
-    case 'completed': return { title: delivery ? '✅ Доставлено!' : '✅ Выдано!', body: `Спасибо за заказ #${orderId}! Тебе начислены баблкоины 🪙`, url: '/coins' };
+    case 'on_the_way': return { title: 'Курьер в пути', body: `Заказ #${orderId} уже едет к вам.`, url };
+    case 'completed': return { title: delivery ? 'Заказ доставлен' : 'Заказ выдан', body: `Спасибо за заказ #${orderId}!`, url };
     default: return null;
   }
 }

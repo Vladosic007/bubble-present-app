@@ -197,7 +197,7 @@ export async function POST(req: Request) {
       // Нужно минимум 2 разных буквы (отсеивает "аа", "ыы", "фф")
       const uniqueLetters = new Set(nameRaw.toLowerCase().replace(/[^а-яё]/g, '').split(''));
       if (!cyrOnly.test(nameRaw)) {
-        return NextResponse.json({ error: 'bad_name', message: 'Введи нормальное имя кириллицей (минимум 2 буквы)' }, { status: 400 });
+        return NextResponse.json({ error: 'bad_name', message: 'Введите имя кириллицей (минимум 2 буквы)' }, { status: 400 });
       }
       if (uniqueLetters.size < 2) {
         return NextResponse.json({ error: 'bad_name', message: 'Имя слишком короткое или однотипное' }, { status: 400 });
@@ -209,13 +209,13 @@ export async function POST(req: Request) {
     // Телефон: 10 цифр после +7/8, и не должен быть "99999..." и подобной дичью
     const cleanPhone = String(phone).replace(/\D/g, '').replace(/^8/, '7');
     if (!/^7\d{10}$/.test(cleanPhone)) {
-      return NextResponse.json({ error: 'bad_phone', message: 'Введи корректный российский номер' }, { status: 400 });
+      return NextResponse.json({ error: 'bad_phone', message: 'Введите корректный номер телефона' }, { status: 400 });
     }
     // Все одинаковые цифры (99999999998 и т.п.) — фейк
     const last10 = cleanPhone.slice(1);
     const uniqueDigits = new Set(last10.split(''));
     if (uniqueDigits.size <= 2) {
-      return NextResponse.json({ error: 'bad_phone', message: 'Введи реальный номер телефона' }, { status: 400 });
+      return NextResponse.json({ error: 'bad_phone', message: 'Введите настоящий номер телефона' }, { status: 400 });
     }
 
     // 🚫 БЛОКИРОВКА ЗА НЕЯВКУ: если номер или адрес в бане — не создаём заказ.
@@ -258,7 +258,7 @@ export async function POST(req: Request) {
       console.warn('order/create: нераспознанные позиции', calc.unmatched);
       return NextResponse.json({
         error: 'bad_items',
-        message: 'Не удалось рассчитать цену. Обнови меню и собери заказ заново.',
+        message: 'Не удалось рассчитать цену. Обновите меню и соберите заказ заново.',
       }, { status: 400 });
     }
 

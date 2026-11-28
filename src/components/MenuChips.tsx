@@ -25,12 +25,12 @@ export const CATEGORY_TO_CHIP: Record<string, string> = Object.fromEntries(
 
 export default function MenuChips({ active }: { active: string }) {
   return (
-    <div className="flex gap-[8px] overflow-x-auto no-scrollbar -mx-[14px] px-[14px]">
+    <div className="flex flex-wrap gap-[8px]">
       {MENU_CHIPS.map(c => (
         <Link
           key={c.key}
           href={c.href}
-          className={`shrink-0 text-[12px] px-[15px] py-[7px] rounded-[20px] transition-colors ${active === c.key ? 'bg-accent text-cream font-bold' : 'bg-surface text-muted border border-brd'}`}
+          className={`text-[12px] px-[14px] py-[7px] rounded-[20px] transition-colors ${active === c.key ? 'bg-accent text-cream font-bold' : 'bg-surface text-muted border border-brd'}`}
         >
           {c.label}
         </Link>
