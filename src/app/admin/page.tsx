@@ -3,8 +3,133 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   IconLock, IconReceipt, IconCup, IconFilter, IconTicket, IconPlus,
-  IconTrash, IconRefresh, IconCheck, IconX,
+  IconTrash, IconRefresh, IconCheck, IconX, IconPhoto, IconPencil, IconLoader2,
 } from '@tabler/icons-react';
+
+// Сжатие фото напитка перед загрузкой
+async function compressImage(file: File, maxDim = 1000, quality = 0.85): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); res(im); };
+    im.onerror = (e) => { URL.revokeObjectURL(url); rej(e); };
+    im.src = url;
+  });
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+const TEMP_LABEL: { v: string; t: string }[] = [
+  { v: 'hot_cold', t: 'Горячий и холодный' },
+  { v: 'cold_only', t: '❄️ Только холодный' },
+  { v: 'hot_only', t: '🔥 Только горячий' },
+];
+const BADGE_LABEL: { v: string; t: string }[] = [
+  { v: '', t: 'Без плашки' },
+  { v: 'hit', t: 'ХИТ' },
+  { v: 'new', t: 'NEW' },
+];
+
+// Форма добавления/редактирования напитка
+function DrinkForm({ drink, categories, adminKey, onClose, onSaved }:
+  { drink: any; categories: string[]; adminKey: string; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState<any>({
+    name: drink?.name || '', category: drink?.category || categories[0] || '', subcategory: drink?.subcategory || '',
+    description: drink?.description || '', price_pickup: drink?.price_pickup ?? '', price_delivery: drink?.price_delivery ?? '',
+    cost: drink?.cost ?? '', badge: drink?.badge || '', temp_type: drink?.temp_type || 'hot_cold',
+    allow_juice: drink?.allow_juice !== false, image: drink?.image || '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const set = (k: string, v: any) => setF((s: any) => ({ ...s, [k]: v }));
+
+  const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    setBusy(true); setErr('');
+    try {
+      const dataUrl = await compressImage(file);
+      const res = await fetch('/api/admin/drink-image', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ image: dataUrl, name: f.name }) });
+      const d = await res.json();
+      if (res.ok && d.url) set('image', d.url); else setErr(d.message || 'Фото не загрузилось');
+    } catch { setErr('Ошибка загрузки фото'); }
+    setBusy(false);
+  };
+
+  const save = async () => {
+    if (!f.name.trim() || !f.category.trim()) { setErr('Нужны название и категория'); return; }
+    if (!Number(f.price_pickup)) { setErr('Укажи цену (M, в зале)'); return; }
+    setBusy(true); setErr('');
+    const body: any = {
+      name: f.name, category: f.category, subcategory: f.subcategory, description: f.description,
+      image: f.image, price_pickup: Number(f.price_pickup),
+      price_delivery: Number(f.price_delivery) || Number(f.price_pickup),
+      cost: f.cost === '' ? null : Number(f.cost), badge: f.badge, temp_type: f.temp_type, allow_juice: f.allow_juice,
+    };
+    if (drink?.id) body.id = drink.id;
+    const res = await fetch(drink?.id ? '/api/admin/drink-update' : '/api/admin/drink-create',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify(body) }).catch(() => null);
+    if (res && res.ok) { onSaved(); onClose(); }
+    else { setErr((res && (await res.json().catch(() => ({})))?.message) || 'Ошибка сохранения'); setBusy(false); }
+  };
+
+  const inp = 'w-full h-[42px] bg-tint rounded-[10px] px-[12px] text-[13px] outline-none';
+  return (
+    <div className="fixed inset-0 z-[9999] bg-black/60 flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} className="w-full max-w-[460px] max-h-[92vh] overflow-y-auto bg-base rounded-t-[22px] sm:rounded-[22px] p-[16px] flex flex-col gap-[10px]">
+        <div className="flex items-center justify-between">
+          <div className="text-[16px] font-extrabold">{drink?.id ? 'Изменить напиток' : 'Новый напиток'}</div>
+          <button onClick={onClose} className="text-muted active:scale-90"><IconX size={20} /></button>
+        </div>
+
+        {/* Фото */}
+        <div className="flex items-center gap-[12px]">
+          <div className="w-[72px] h-[92px] rounded-[12px] bg-tint overflow-hidden flex items-center justify-center shrink-0">
+            {f.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={f.image} alt="" className="w-full h-full object-cover" />) : <IconPhoto size={26} className="text-lav-soft" />}
+          </div>
+          <label className="flex-1">
+            <input type="file" accept="image/*" onChange={onImg} className="hidden" />
+            <span className="flex items-center justify-center gap-[6px] h-[42px] bg-surface border border-brd rounded-[10px] text-[13px] font-semibold text-accent cursor-pointer active:scale-[0.99]"><IconPhoto size={16} />{f.image ? 'Заменить фото' : 'Загрузить фото'}</span>
+          </label>
+        </div>
+
+        <input value={f.name} onChange={e => set('name', e.target.value)} placeholder="Название" className={inp} />
+        <div className="flex gap-[8px]">
+          <input list="cats" value={f.category} onChange={e => set('category', e.target.value)} placeholder="Категория" className={inp} />
+          <datalist id="cats">{categories.map(c => <option key={c} value={c} />)}</datalist>
+          <input value={f.subcategory} onChange={e => set('subcategory', e.target.value)} placeholder="Подраздел (необяз.)" className={inp} />
+        </div>
+        <textarea value={f.description} onChange={e => set('description', e.target.value)} placeholder="Описание (состав, вкус)" rows={3} className="w-full bg-tint rounded-[10px] px-[12px] py-[9px] text-[13px] outline-none resize-none" />
+
+        <div className="flex gap-[8px]">
+          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Цена M (зал)</div><input value={f.price_pickup} onChange={e => set('price_pickup', e.target.value)} inputMode="numeric" placeholder="₽" className={inp} /></div>
+          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Цена доставки</div><input value={f.price_delivery} onChange={e => set('price_delivery', e.target.value)} inputMode="numeric" placeholder="= залу" className={inp} /></div>
+          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Себест.</div><input value={f.cost} onChange={e => set('cost', e.target.value)} inputMode="numeric" placeholder="₽" className={inp} /></div>
+        </div>
+
+        <div className="flex gap-[8px]">
+          <select value={f.temp_type} onChange={e => set('temp_type', e.target.value)} className={inp}>{TEMP_LABEL.map(o => <option key={o.v} value={o.v}>{o.t}</option>)}</select>
+          <select value={f.badge} onChange={e => set('badge', e.target.value)} className={inp}>{BADGE_LABEL.map(o => <option key={o.v} value={o.v}>{o.t}</option>)}</select>
+        </div>
+
+        <label className="flex items-center justify-between bg-surface rounded-[10px] px-[12px] py-[10px]">
+          <span className="text-[13px]">Можно джус-боллы</span>
+          <button type="button" onClick={() => set('allow_juice', !f.allow_juice)} className={`w-[46px] h-[26px] rounded-full relative transition-colors ${f.allow_juice ? 'bg-accent' : 'bg-brd'}`}><span className={`absolute top-[3px] w-[20px] h-[20px] rounded-full bg-white transition-all ${f.allow_juice ? 'left-[23px]' : 'left-[3px]'}`} /></button>
+        </label>
+
+        {err && <div className="text-[12px] text-[#C0392B]">{err}</div>}
+        <button onClick={save} disabled={busy} className="h-[48px] bg-accent text-cream rounded-[12px] text-[14px] font-bold flex items-center justify-center gap-[8px] disabled:opacity-60 active:scale-[0.99]">
+          {busy ? <><IconLoader2 size={18} className="animate-spin" />Сохраняем…</> : 'Сохранить'}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Ждёт оплаты', review_payment: 'Проверка оплаты', accepted: 'Принят', preparing: 'Готовится',
@@ -73,6 +198,7 @@ export default function AdminPage() {
   const [promocodes, setPromocodes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [showDone, setShowDone] = useState(false);
+  const [editDrink, setEditDrink] = useState<any | undefined>(undefined); // undefined=закрыто, null=новый, объект=правка
 
   const [isBoss, setIsBoss] = useState(false);
   const [bossKey, setBossKey] = useState('');
@@ -239,11 +365,21 @@ export default function AdminPage() {
       {/* НАПИТКИ */}
       {tab === 'drinks' && (
         <div className="flex flex-col gap-[6px]">
-          <div className="text-[12px] text-muted mb-[4px]">Вкл/выкл в меню. Полное редактирование (цена/описание/фото) — скоро.</div>
+          <button onClick={() => setEditDrink(null)} className="flex items-center justify-center gap-[6px] h-[44px] bg-accent text-cream rounded-[12px] text-[13px] font-bold mb-[6px] active:scale-[0.99]"><IconPlus size={17} />Добавить напиток</button>
           {drinks.map(d => (
-            <div key={d.id} className="flex items-center justify-between bg-surface rounded-[12px] px-[12px] py-[10px]">
-              <span className="text-[13px]">{d.name} <span className="text-muted text-[11px]">· {d.category}</span></span>
-              <button onClick={() => toggleDrink(d.id, d.is_active)} className={`w-[46px] h-[26px] rounded-full relative transition-colors ${d.is_active ? 'bg-accent' : 'bg-brd'}`}><span className={`absolute top-[3px] w-[20px] h-[20px] rounded-full bg-white transition-all ${d.is_active ? 'left-[23px]' : 'left-[3px]'}`} /></button>
+            <div key={d.id} className="flex items-center gap-[10px] bg-surface rounded-[12px] px-[10px] py-[8px]">
+              <div className="w-[40px] h-[52px] rounded-[8px] bg-tint overflow-hidden flex items-center justify-center shrink-0">
+                {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt="" className="w-full h-full object-cover" />) : <IconCup size={18} className="text-lav-soft" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[13px] font-semibold truncate">{d.name}
+                  {d.badge === 'hit' && <span className="ml-[5px] text-[9px] bg-accent/15 text-accent px-[5px] py-[1px] rounded-full align-middle">ХИТ</span>}
+                  {d.badge === 'new' && <span className="ml-[5px] text-[9px] bg-[#E0144C]/10 text-[#E0144C] px-[5px] py-[1px] rounded-full align-middle">NEW</span>}
+                </div>
+                <div className="text-[11px] text-muted truncate">{d.category} · {d.price_pickup} ₽</div>
+              </div>
+              <button onClick={() => setEditDrink(d)} className="w-[34px] h-[34px] rounded-[9px] bg-tint text-accent flex items-center justify-center active:scale-90 shrink-0"><IconPencil size={16} /></button>
+              <button onClick={() => toggleDrink(d.id, d.is_active)} className={`w-[46px] h-[26px] rounded-full relative transition-colors shrink-0 ${d.is_active ? 'bg-accent' : 'bg-brd'}`}><span className={`absolute top-[3px] w-[20px] h-[20px] rounded-full bg-white transition-all ${d.is_active ? 'left-[23px]' : 'left-[3px]'}`} /></button>
             </div>
           ))}
         </div>
@@ -291,6 +427,17 @@ export default function AdminPage() {
             </div>
           ))}
         </>
+      )}
+
+      {/* Форма напитка */}
+      {editDrink !== undefined && (
+        <DrinkForm
+          drink={editDrink}
+          categories={Array.from(new Set(drinks.map(d => d.category).filter(Boolean))) as string[]}
+          adminKey={adminKey}
+          onClose={() => setEditDrink(undefined)}
+          onSaved={fetchSide}
+        />
       )}
 
       {/* Босс-PIN */}
