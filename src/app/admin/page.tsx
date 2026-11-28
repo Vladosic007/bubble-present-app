@@ -41,7 +41,7 @@ function DrinkForm({ drink, categories, adminKey, onClose, onSaved }:
   const [f, setF] = useState<any>({
     name: drink?.name || '', category: drink?.category || categories[0] || '', subcategory: drink?.subcategory || '',
     description: drink?.description || '', price_pickup: drink?.price_pickup ?? '', price_delivery: drink?.price_delivery ?? '',
-    cost: drink?.cost ?? '', badge: drink?.badge || '', temp_type: drink?.temp_type || 'hot_cold',
+    price_l: drink?.price_l ?? '', cost: drink?.cost ?? '', badge: drink?.badge || '', temp_type: drink?.temp_type || 'hot_cold',
     allow_juice: drink?.allow_juice !== false, image: drink?.image || '',
   });
   const [busy, setBusy] = useState(false);
@@ -69,6 +69,7 @@ function DrinkForm({ drink, categories, adminKey, onClose, onSaved }:
       name: f.name, category: f.category, subcategory: f.subcategory, description: f.description,
       image: f.image, price_pickup: Number(f.price_pickup),
       price_delivery: Number(f.price_delivery) || Number(f.price_pickup),
+      price_l: f.price_l === '' ? null : Number(f.price_l),
       cost: f.cost === '' ? null : Number(f.cost), badge: f.badge, temp_type: f.temp_type, allow_juice: f.allow_juice,
     };
     if (drink?.id) body.id = drink.id;
@@ -108,8 +109,11 @@ function DrinkForm({ drink, categories, adminKey, onClose, onSaved }:
 
         <div className="flex gap-[8px]">
           <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Цена M (зал)</div><input value={f.price_pickup} onChange={e => set('price_pickup', e.target.value)} inputMode="numeric" placeholder="₽" className={inp} /></div>
+          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Цена L</div><input value={f.price_l} onChange={e => set('price_l', e.target.value)} inputMode="numeric" placeholder="нет L" className={inp} /></div>
+        </div>
+        <div className="flex gap-[8px]">
           <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Цена доставки</div><input value={f.price_delivery} onChange={e => set('price_delivery', e.target.value)} inputMode="numeric" placeholder="= залу" className={inp} /></div>
-          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Себест.</div><input value={f.cost} onChange={e => set('cost', e.target.value)} inputMode="numeric" placeholder="₽" className={inp} /></div>
+          <div className="flex-1"><div className="text-[11px] text-muted mb-[3px] ml-[4px]">Себестоимость</div><input value={f.cost} onChange={e => set('cost', e.target.value)} inputMode="numeric" placeholder="₽" className={inp} /></div>
         </div>
 
         <div className="flex gap-[8px]">

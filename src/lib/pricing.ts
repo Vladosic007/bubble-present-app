@@ -1,18 +1,18 @@
 // === ЕДИНЫЙ ИСТОЧНИК ЦЕНЫ (клиент + сервер считают одинаково) ===
-// Базовые цены — из БД (drinks.price_pickup / price_delivery).
-// Наценки — ТОЛЬКО здесь, не дублировать в коде. Любая цена проходит через этот модуль.
+// Базовые цены — из БД (drinks.price_pickup / price_delivery / price_l).
+// Наценки за добавки — ТОЛЬКО здесь. Любая цена проходит через этот модуль.
 
 export const SURCHARGE = {
-  L: 60,       // объём L (+60 ₽)
-  cheese: 70,  // сырная шапка (+70 ₽)
-  x2: 80,      // крафтинг 2X тапиока/джус (+80 ₽)
+  L: 60,       // запасная наценка за L, если у напитка не задана явная price_l
+  cheese: 15,  // сырная шапка (+15 ₽)
+  x2: 80,      // двойная тапиока/джус-боллы (+80 ₽)
 } as const;
 
 export type OrderType = 'pickup' | 'delivery';
 export type Size = 'M' | 'L';
 
-// Минимум данных о цене напитка (строка drinks)
-export type DrinkPrice = { price_pickup: number; price_delivery: number };
+// Минимум данных о цене напитка (строка drinks). price_l — явная цена L (может отсутствовать).
+export type DrinkPrice = { price_pickup: number; price_delivery: number; price_l?: number | null };
 
 // Выбранные опции позиции
 export type ItemOptions = {
@@ -21,30 +21,40 @@ export type ItemOptions = {
   x2?: boolean;     // двойная тапиока/джус
 };
 
-// Базовая цена по типу заказа
+// Базовая цена (размер M) по типу заказа
 export function basePrice(drink: DrinkPrice, orderType: OrderType): number {
   return orderType === 'delivery' ? drink.price_delivery : drink.price_pickup;
 }
 
-// Цена одной позиции: база + наценки
+// Есть ли у напитка размер L (явная цена)
+export function hasL(drink: DrinkPrice): boolean {
+  return !!(drink.price_l && drink.price_l > 0);
+}
+
+// Цена одной позиции: размер + наценки за добавки
 export function itemPrice(drink: DrinkPrice, orderType: OrderType, opts: ItemOptions = {}): number {
-  let p = basePrice(drink, orderType);
-  if (opts.size === 'L') p += SURCHARGE.L;
+  let p: number;
+  if (opts.size === 'L') {
+    // Явная цена L (как на стенде, у матчи она +50, не +60). Фолбэк — M + наценка.
+    p = hasL(drink) ? Number(drink.price_l) : basePrice(drink, orderType) + SURCHARGE.L;
+  } else {
+    p = basePrice(drink, orderType);
+  }
   if (opts.cheese) p += SURCHARGE.cheese;
   if (opts.x2) p += SURCHARGE.x2;
   return p;
 }
 
-// Разбор опций из текстового названия позиции (как оно хранится в заказе),
-// например «Нутелла (L) (+ Холодный, Тапиока 2X, Сыр)». Единый разбор —
-// чтобы сервер считал РОВНО как показывает клиент.
+// Разбор опций из текстового названия позиции, например
+// «Нутелла (L) (+ Холодный, Тапиока 2X, Сыр)». Добавки берём ТОЛЬКО из части «(+ …)»,
+// чтобы название напитка (напр. «Сырный раф») не считалось за сырную шапку.
 export function parseOptionsFromName(name: string): ItemOptions {
   const raw = name || '';
-  const n = raw.toLowerCase();
+  const optsPart = raw.includes('(+') ? raw.slice(raw.indexOf('(+')).toLowerCase() : '';
   return {
     size: /\(l\)/i.test(raw) ? 'L' : 'M',
-    cheese: n.includes('сырн') || n.includes('сыр'),
-    x2: n.includes('2x') || n.includes('2х'),
+    cheese: optsPart.includes('сыр'),
+    x2: optsPart.includes('2x') || optsPart.includes('2х'),
   };
 }
 

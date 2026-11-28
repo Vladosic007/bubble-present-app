@@ -17,7 +17,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ drinks: [] });
     }
 
-    let q = supabaseAdmin.from('drinks').select('*').eq('is_active', true).order('id', { ascending: true });
+    let q = supabaseAdmin.from('drinks').select('*').eq('is_active', true)
+      .order('sort', { ascending: true, nullsFirst: false }).order('id', { ascending: true });
     if (category) {
       q = q.eq('category', category);
     } else if (!isBoss) {

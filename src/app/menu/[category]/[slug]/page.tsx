@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { IconArrowLeft, IconBolt, IconCheck, IconCup, IconPlus, IconMinus, IconShoppingCart } from '@tabler/icons-react';
 import { useCartStore } from '../../../../store/cartStore';
-import { itemPrice, SURCHARGE, type Size } from '../../../../lib/pricing';
+import { itemPrice, hasL, SURCHARGE, type Size } from '../../../../lib/pricing';
 import { DEV_DRINKS, type MenuDrink } from '../../../../lib/devSeed';
 
 type Temp = 'cold' | 'hot';
@@ -54,13 +54,17 @@ export default function DrinkCardPage() {
   const coldOk = !drink || drink.temp_type === 'hot_cold' || drink.temp_type === 'cold_only';
   const hotOk = drink?.temp_type === 'hot_cold' || drink?.temp_type === 'hot_only';
 
+  // Простые напитки (чай/кофе/какао) — без тапиоки/джус-боллов/сыра и без размера L
+  const isSimple = !!drink && ['Чай', 'Кофе', 'Какао'].includes(drink.category);
+
   // Подстройка дефолтов под напиток
   useEffect(() => {
     if (!drink) return;
     if (!coldOk && hotOk) setTemp('hot');
+    if (isSimple) { setTopping('none'); return; }
     if (!tapiocaOk && juiceOk) setTopping('juice');
     else if (!tapiocaOk && !juiceOk) setTopping('none');
-  }, [drink, coldOk, hotOk, tapiocaOk, juiceOk]);
+  }, [drink, coldOk, hotOk, tapiocaOk, juiceOk, isSimple]);
 
   const price = useMemo(() => drink ? itemPrice(drink, orderType, { size, cheese, x2 }) : 0, [drink, orderType, size, cheese, x2]);
 
@@ -120,7 +124,7 @@ export default function DrinkCardPage() {
         {/* Подсказка «уже собрано» */}
         <div className="flex items-center gap-[6px] bg-tint rounded-[10px] px-[12px] py-[8px] mb-[16px]">
           <IconBolt size={15} className="text-accent shrink-0" />
-          <span className="text-[12px] text-accent font-semibold">Уже собрано: M · холодный · тапиока. Можно просто добавить.</span>
+          <span className="text-[12px] text-accent font-semibold">{isSimple ? 'Можно просто добавить в корзину.' : 'Уже собрано: M · холодный · тапиока. Можно просто добавить.'}</span>
         </div>
 
         {/* Тип */}
@@ -134,28 +138,36 @@ export default function DrinkCardPage() {
           </>
         )}
 
-        {/* Добавка */}
-        <div className="text-[13px] font-bold mb-[8px]">Добавка</div>
-        <div className="flex gap-[8px] mb-[10px]">
-          <Chip label="Тапиока" selected={topping === 'tapioca'} disabled={!tapiocaOk} onClick={() => setTopping('tapioca')} />
-          <Chip label="Джус-боллы" selected={topping === 'juice'} disabled={!juiceOk} onClick={() => setTopping('juice')} />
-          <Chip label={`Сыр +${SURCHARGE.cheese}`} selected={cheese} disabled={!cheeseOk} onClick={() => setCheese(v => !v)} />
-        </div>
-        {/* Крафтинг 2X — активен только при выбранной тапиоке/джусе */}
-        <button
-          disabled={topping === 'none'}
-          onClick={() => setX2(v => !v)}
-          className={`mb-[16px] text-[12px] px-[14px] py-[8px] rounded-[12px] font-bold transition-colors ${topping === 'none' ? 'bg-tint text-lav-soft' : x2 ? 'bg-accent text-cream' : 'bg-surface text-muted border border-brd'}`}
-        >
-          Двойная порция 2X +{SURCHARGE.x2} {x2 ? '✓' : ''}
-        </button>
+        {/* Добавка (только для бабл-напитков) */}
+        {!isSimple && (
+          <>
+            <div className="text-[13px] font-bold mb-[8px]">Добавка</div>
+            <div className="flex gap-[8px] mb-[10px]">
+              <Chip label="Тапиока" selected={topping === 'tapioca'} disabled={!tapiocaOk} onClick={() => setTopping('tapioca')} />
+              <Chip label="Джус-боллы" selected={topping === 'juice'} disabled={!juiceOk} onClick={() => setTopping('juice')} />
+              <Chip label={`Сыр +${SURCHARGE.cheese}`} selected={cheese} disabled={!cheeseOk} onClick={() => setCheese(v => !v)} />
+            </div>
+            {/* Крафтинг 2X — активен только при выбранной тапиоке/джусе */}
+            <button
+              disabled={topping === 'none'}
+              onClick={() => setX2(v => !v)}
+              className={`mb-[16px] text-[12px] px-[14px] py-[8px] rounded-[12px] font-bold transition-colors ${topping === 'none' ? 'bg-tint text-lav-soft' : x2 ? 'bg-accent text-cream' : 'bg-surface text-muted border border-brd'}`}
+            >
+              Двойная порция 2X +{SURCHARGE.x2} {x2 ? '✓' : ''}
+            </button>
+          </>
+        )}
 
-        {/* Объём */}
-        <div className="text-[13px] font-bold mb-[8px]">Объём</div>
-        <div className="flex gap-[8px]">
-          <OptionCard label="M · 500 мл" selected={size === 'M'} onClick={() => setSize('M')} />
-          <OptionCard label={`L · 650 +${SURCHARGE.L}`} selected={size === 'L'} onClick={() => setSize('L')} />
-        </div>
+        {/* Объём — только если у напитка есть размер L */}
+        {hasL(drink) && (
+          <>
+            <div className="text-[13px] font-bold mb-[8px]">Объём</div>
+            <div className="flex gap-[8px]">
+              <OptionCard label={`M · ${itemPrice(drink, orderType, { size: 'M' })} ₽`} selected={size === 'M'} onClick={() => setSize('M')} />
+              <OptionCard label={`L · ${itemPrice(drink, orderType, { size: 'L' })} ₽`} selected={size === 'L'} onClick={() => setSize('L')} />
+            </div>
+          </>
+        )}
       </div>
 
       {/* Низ: цена + в корзину / счётчик */}

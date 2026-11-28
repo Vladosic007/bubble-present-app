@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isFridayDeliveryPromoActive, FRIDAY_PROMO_MULTIPLIER } from '@/lib/promoConfig';
 import { normalizePhone } from '@/lib/phone';
+import { itemPrice, parseOptionsFromName } from '@/lib/pricing';
 
 // Максимум суммарной скидки — 50% (кофейня не работает в минус). См. [[order-total-floor]].
 const FLOOR_FRACTION = 0.5;
@@ -49,13 +50,13 @@ async function calcTotal(
   const empty: CalcResult = { total: 0, appliedPromo: null };
   // Порядок важен при дублях по названию: активные строки идут последними и перетирают выключенные,
   // среди активных побеждает больший id — ровно как в корзине (/api/drinks)
-  const { data: drinks } = await supabaseAdmin.from('drinks').select('name, category, price_pickup, price_delivery')
+  const { data: drinks } = await supabaseAdmin.from('drinks').select('name, category, price_pickup, price_delivery, price_l')
     .order('is_active', { ascending: true, nullsFirst: true }).order('id', { ascending: true });
   if (!drinks) return empty;
 
-  const priceMap: Record<string, { pickup: number, delivery: number, category: string }> = {};
+  const priceMap: Record<string, { price_pickup: number, price_delivery: number, price_l: number | null, category: string }> = {};
   drinks.forEach((d: any) => {
-    priceMap[normalize(d.name)] = { pickup: d.price_pickup, delivery: d.price_delivery, category: d.category };
+    priceMap[normalize(d.name)] = { price_pickup: d.price_pickup, price_delivery: d.price_delivery, price_l: d.price_l ?? null, category: d.category };
   });
 
   const isOpening = IS_OPENING_DAY() && order_type === 'pickup';
@@ -92,27 +93,25 @@ async function calcTotal(
       continue;
     }
 
-    let itemFull = order_type === 'delivery' ? base.delivery : base.pickup;
-    const name = (it.name || '').toLowerCase();
-    if (/\(L\)/i.test(it.name || '')) itemFull += 60;
-    if (name.includes('сырн')) itemFull += 70;
-    if (name.includes('2x') || name.includes('2х')) itemFull += 80;
+    // Полная цена позиции считается РОВНО как на клиенте (pricing.ts): размер L из price_l,
+    // сырная шапка +15, 2X +80 — всё из названия «(+ …)».
+    const itemFull = itemPrice(base, order_type as any, parseOptionsFromName(it.name || ''));
     fullTotal += itemFull * (it.qty || 1);
 
-    let itemPrice = itemFull;
-    if (isOpening) itemPrice = Math.round(itemFull / 2);
-    else if (isFridayDelivery) itemPrice = Math.round(itemFull * FRIDAY_PROMO_MULTIPLIER);
+    let itemSub = itemFull;
+    if (isOpening) itemSub = Math.round(itemFull / 2);
+    else if (isFridayDelivery) itemSub = Math.round(itemFull * FRIDAY_PROMO_MULTIPLIER);
 
     // Промокод к позиции (если подходит)
     if (promo) {
       const apply = !promo.applies_to || promoMatchesItem(promo.applies_to, it.slug || it.id, base.category, cleanName);
       if (apply) {
-        itemPrice = Math.round(itemPrice * (1 - promo.discount_percent / 100));
+        itemSub = Math.round(itemSub * (1 - promo.discount_percent / 100));
         promoWasApplied = true;
       }
     }
 
-    subtotal += itemPrice * (it.qty || 1);
+    subtotal += itemSub * (it.qty || 1);
   }
 
   // Хоть одна позиция не распознана — заказ не считаем (защита от подмены цены)

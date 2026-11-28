@@ -25,6 +25,7 @@ export async function POST(req: Request) {
     if (b.image !== undefined) patch.image = String(b.image).trim();
     if (b.price_pickup !== undefined && Number.isFinite(Number(b.price_pickup))) patch.price_pickup = Number(b.price_pickup);
     if (b.price_delivery !== undefined && Number.isFinite(Number(b.price_delivery))) patch.price_delivery = Number(b.price_delivery);
+    if (b.price_l !== undefined) patch.price_l = (b.price_l === null || b.price_l === '' || !(Number(b.price_l) > 0)) ? null : Number(b.price_l);
     if (b.cost !== undefined) patch.cost = Number.isFinite(Number(b.cost)) ? Number(b.cost) : null;
     if (b.allow_juice !== undefined) patch.allow_juice = b.allow_juice !== false;
     if (b.badge !== undefined) patch.badge = BADGES.includes(b.badge) ? b.badge : null;

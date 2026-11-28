@@ -10,10 +10,11 @@ import { useCartStore } from '../store/cartStore';
 import { basePrice, itemPrice } from '../lib/pricing';
 import CosmicBg from '../components/CosmicBg';
 import MenuChips, { CHIP_TO_CATEGORY } from '../components/MenuChips';
-import { DEV_DRINKS, DEV_STORIES, DEV_COMBO_OF_DAY, type MenuDrink } from '../lib/devSeed';
+import { DEV_DRINKS, DEV_STORIES, DEV_COMBO_OF_DAY, BABL_TI_SUBCATS, type MenuDrink } from '../lib/devSeed';
 
 const CAT_SLUG: Record<string, string> = {
-  'Бабл милк ти': 'tea', 'Бабл кофе': 'coffee', 'Бабл лим': 'lim', 'Бабл матча': 'matcha', 'Десерты': 'desserts',
+  'Бабл милк ти': 'tea', 'Бабл кофе': 'coffee', 'Бабл лим': 'lim', 'Бабл матча': 'matcha',
+  'Чай': 'classic-tea', 'Кофе': 'classic-coffee', 'Какао': 'cacao', 'Десерты': 'desserts',
 };
 const STORY_ICON: Record<string, React.ReactNode> = {
   discount: <IconDiscount2 size={22} />, star: <IconStar size={22} />, cup: <IconCup size={22} />, moon: <IconMoonStars size={22} />,
@@ -97,10 +98,25 @@ function HomeInner() {
         {/* Навигация по меню */}
         <div className="mb-[14px]"><MenuChips active={activeKey} /></div>
 
-        {/* Сетка напитков */}
-        <div className="grid grid-cols-2 gap-[12px]">
-          {shown.map(d => <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />)}
-        </div>
+        {/* Сетка напитков — для Бабл-ти с подразделами, иначе плоская */}
+        {activeCat === 'Бабл милк ти' ? (
+          BABL_TI_SUBCATS.map(sub => {
+            const group = shown.filter(d => (d.subcategory || '') === sub);
+            if (!group.length) return null;
+            return (
+              <div key={sub}>
+                <div className="text-[15px] font-extrabold mt-[16px] mb-[10px]">{sub}</div>
+                <div className="grid grid-cols-2 gap-[12px]">
+                  {group.map(d => <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />)}
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="grid grid-cols-2 gap-[12px]">
+            {shown.map(d => <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />)}
+          </div>
+        )}
       </div>
 
       {/* Кнопка корзины */}
@@ -118,10 +134,14 @@ function DrinkCard({ d, orderType, onAdd }: { d: MenuDrink; orderType: 'pickup' 
   const catSeg = CAT_SLUG[d.category] || 'tea';
   const [spark, setSpark] = useState(false);
   const handleAdd = (e: React.MouseEvent) => { e.preventDefault(); onAdd(); setSpark(true); setTimeout(() => setSpark(false), 550); };
+  const tempIcon = d.temp_type === 'cold_only' ? '❄️' : d.temp_type === 'hot_only' ? '🔥' : '';
   return (
     <div className="bg-surface rounded-[14px] overflow-hidden">
       <Link href={`/menu/${catSeg}/${d.slug}`} className="block aspect-[3/4] img-ph relative">
         {d.image ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={d.image} alt={d.name} className="absolute inset-0 w-full h-full object-cover" />) : <span className="absolute inset-0 flex items-center justify-center"><IconCup size={30} className="text-lavender" /></span>}
+        {d.badge === 'hit' && <span className="absolute top-[8px] left-[8px] text-[9px] font-bold bg-accent text-cream px-[7px] py-[2px] rounded-full">ХИТ</span>}
+        {d.badge === 'new' && <span className="absolute top-[8px] left-[8px] text-[9px] font-bold bg-[#E0144C] text-white px-[7px] py-[2px] rounded-full">NEW</span>}
+        {tempIcon && <span className="absolute top-[7px] right-[8px] text-[13px] drop-shadow">{tempIcon}</span>}
       </Link>
       <div className="px-[10px] py-[9px]">
         <div className="text-[13px] font-semibold mb-[6px] truncate">{d.name}</div>

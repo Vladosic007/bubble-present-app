@@ -42,6 +42,7 @@ export async function POST(req: Request) {
       image: b.image ? String(b.image).trim() : '',
       price_pickup: pricePickup,
       price_delivery: priceDelivery,
+      price_l: (Number.isFinite(Number(b.price_l)) && Number(b.price_l) > 0) ? Number(b.price_l) : null,
       cost: Number.isFinite(Number(b.cost)) ? Number(b.cost) : null,
       allow_juice: b.allow_juice !== false,
       badge, temp_type: temp, sort,
