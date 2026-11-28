@@ -85,7 +85,8 @@ export default function DrinkCardPage() {
     if (inCart) { changeQuantity(cartItemId, 1); return; }
     addItem({
       cartItemId, id: drink.id as any, name: buildName(), price, quantity: 1,
-      img: drink.image || '', size, toppings: [temp === 'cold' ? 'Холодный' : 'Горячий', topping !== 'none' ? (topping === 'tapioca' ? 'Тапиока' : 'Джус-боллы') : ''].filter(Boolean),
+      img: drink.image || '', size, category: drink.category,
+      toppings: [temp === 'cold' ? 'Холодный' : 'Горячий', topping !== 'none' ? (topping === 'tapioca' ? 'Тапиока' : 'Джус-боллы') : ''].filter(Boolean),
     } as any);
   };
 

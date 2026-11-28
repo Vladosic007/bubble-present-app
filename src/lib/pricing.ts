@@ -8,6 +8,16 @@ export const SURCHARGE = {
   x2: 80,      // двойная тапиока/джус-боллы (+80 ₽)
 } as const;
 
+// «Классика» — дешёвые классические напитки (чай/кофе/какао).
+// Если заказ состоит ТОЛЬКО из них и это доставка: минимум 2 напитка + сервисный сбор.
+export const CLASSIC_CATEGORIES = ['Чай', 'Кофе', 'Какао'];
+export const CLASSIC_SERVICE_FEE = 80;   // доставка + сервисный сбор на заказ из одной классики
+export const CLASSIC_MIN_ITEMS = 2;      // минимум напитков в таком заказе
+
+export function isClassicCategory(category?: string): boolean {
+  return !!category && CLASSIC_CATEGORIES.includes(category);
+}
+
 export type OrderType = 'pickup' | 'delivery';
 export type Size = 'M' | 'L';
 

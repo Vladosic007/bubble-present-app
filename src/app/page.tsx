@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import {
   IconMapPin, IconSparkles, IconDiscount2, IconStar, IconCup,
   IconMoonStars, IconPlus, IconShoppingCart,
@@ -9,8 +9,9 @@ import {
 import { useCartStore } from '../store/cartStore';
 import { basePrice, itemPrice } from '../lib/pricing';
 import CosmicBg from '../components/CosmicBg';
+import ScrollTopButton from '../components/ScrollTopButton';
 import MenuChips, { CHIP_TO_CATEGORY } from '../components/MenuChips';
-import { DEV_DRINKS, DEV_STORIES, DEV_COMBO_OF_DAY, BABL_TI_SUBCATS, type MenuDrink } from '../lib/devSeed';
+import { DEV_DRINKS, DEV_STORIES, DEV_COMBOS, BABL_TI_SUBCATS, CLASSIC_CATS, type MenuDrink, type Combo } from '../lib/devSeed';
 
 const CAT_SLUG: Record<string, string> = {
   'Бабл милк ти': 'tea', 'Бабл кофе': 'coffee', 'Бабл лим': 'lim', 'Бабл матча': 'matcha',
@@ -29,8 +30,10 @@ function HomeInner() {
   const activeKey = searchParams.get('cat') || 'tea';
   const activeCat = CHIP_TO_CATEGORY[activeKey] || 'Бабл милк ти';
 
+  const router = useRouter();
   const { orderType, setOrderType, items, addItem } = useCartStore();
   const [drinks, setDrinks] = useState<MenuDrink[]>([]);
+  const [ofDay, setOfDay] = useState<Combo | null>(null);
 
   useEffect(() => {
     fetch('/api/drinks')
@@ -41,18 +44,41 @@ function HomeInner() {
         else if (process.env.NODE_ENV === 'development') setDrinks(DEV_DRINKS);
       })
       .catch(() => { if (process.env.NODE_ENV === 'development') setDrinks(DEV_DRINKS); });
+
+    // Комбо дня (ротация по дню — на сервере; в dev крутим из сида)
+    const devDay = () => { const d = Math.floor(Date.now() / 86_400_000); return DEV_COMBOS[d % DEV_COMBOS.length]; };
+    fetch('/api/combos')
+      .then(r => r.json())
+      .then(j => {
+        if (j.ofDay) setOfDay(j.ofDay);
+        else if ((j.combos || []).length) setOfDay(j.combos[0]);
+        else if (process.env.NODE_ENV === 'development') setOfDay(devDay());
+      })
+      .catch(() => { if (process.env.NODE_ENV === 'development') setOfDay(devDay()); });
   }, []);
 
-  const shown = useMemo(() => drinks.filter(d => d.category === activeCat), [drinks, activeCat]);
+  const isClassic = activeKey === 'classic';
+  const shown = useMemo(
+    () => isClassic ? drinks.filter(d => CLASSIC_CATS.includes(d.category)) : drinks.filter(d => d.category === activeCat),
+    [drinks, activeCat, isClassic]
+  );
 
   const cartCount = items.reduce((s, it: any) => s + (it.quantity || 0), 0);
   const cartTotal = items.reduce((s, it: any) => s + (it.price || 0) * (it.quantity || 0), 0);
+
+  const dayDiscount = ofDay?.of_day_discount ?? 15;
+  const dayPrice = ofDay ? Math.round(ofDay.price * (1 - dayDiscount / 100)) : 0;
+  const addComboOfDay = () => {
+    if (!ofDay) return;
+    addItem({ cartItemId: `combo-day-${ofDay.id}`, id: ofDay.id as any, name: `Комбо дня: ${ofDay.name}`, price: dayPrice || ofDay.price, quantity: 1, img: ofDay.image || '', size: '', toppings: [], category: 'Комбо' } as any);
+    router.push('/cart');
+  };
 
   const quickAdd = (d: MenuDrink) => {
     addItem({
       cartItemId: `${d.slug}-M-cold-tapioca`, id: d.id as any,
       name: `${d.name} (M) (+ Холодный, Тапиока)`, price: itemPrice(d, orderType, {}),
-      quantity: 1, img: d.image || '', size: 'M', toppings: ['Холодный', 'Тапиока'],
+      quantity: 1, img: d.image || '', size: 'M', toppings: ['Холодный', 'Тапиока'], category: d.category,
     } as any);
   };
 
@@ -85,21 +111,36 @@ function HomeInner() {
           ))}
         </div>
 
-        {/* Комбо дня */}
-        <Link href="/menu/combo" className="flex items-center justify-between bg-dark rounded-[16px] p-[14px] mb-[16px] active:scale-[0.99] transition-transform">
-          <div>
-            <div className="text-[11px] font-bold text-[#C9B8E8] mb-[3px]">Комбо дня · −{DEV_COMBO_OF_DAY.discount}% сегодня</div>
-            <div className="text-[15px] font-bold text-cream mb-[3px]">{DEV_COMBO_OF_DAY.name}</div>
-            <div className="text-[14px] text-lav-soft">{DEV_COMBO_OF_DAY.price} ₽ <span className="text-muted line-through text-[11px]">{DEV_COMBO_OF_DAY.oldPrice} ₽</span></div>
-          </div>
-          <span className="w-[46px] h-[46px] rounded-[13px] bg-lavender text-dark flex items-center justify-center"><IconPlus size={22} /></span>
-        </Link>
+        {/* Комбо дня — одно на день, по + сразу в корзину */}
+        {ofDay && (
+          <button onClick={addComboOfDay} className="w-full text-left flex items-center justify-between bg-dark rounded-[16px] p-[14px] mb-[16px] active:scale-[0.99] transition-transform">
+            <div>
+              <div className="text-[11px] font-bold text-[#C9B8E8] mb-[3px]">Комбо дня · −{dayDiscount}% сегодня</div>
+              <div className="text-[15px] font-bold text-cream mb-[3px]">{ofDay.name}</div>
+              <div className="text-[14px] text-lav-soft">{dayPrice} ₽ <span className="text-muted line-through text-[11px]">{ofDay.price} ₽</span></div>
+            </div>
+            <span className="w-[46px] h-[46px] rounded-[13px] bg-lavender text-dark flex items-center justify-center shrink-0"><IconPlus size={22} /></span>
+          </button>
+        )}
 
         {/* Навигация по меню */}
         <div className="mb-[14px]"><MenuChips active={activeKey} /></div>
 
-        {/* Сетка напитков — для Бабл-ти с подразделами, иначе плоская */}
-        {activeCat === 'Бабл милк ти' ? (
+        {/* Сетка напитков: Классика — по категориям, Бабл-ти — по подразделам, иначе плоская */}
+        {isClassic ? (
+          CLASSIC_CATS.map(cat => {
+            const group = shown.filter(d => d.category === cat);
+            if (!group.length) return null;
+            return (
+              <div key={cat}>
+                <div className="text-[15px] font-extrabold mt-[16px] mb-[10px]">{cat}</div>
+                <div className="grid grid-cols-2 gap-[12px]">
+                  {group.map(d => <DrinkCard key={d.id} d={d} orderType={orderType} onAdd={() => quickAdd(d)} />)}
+                </div>
+              </div>
+            );
+          })
+        ) : activeCat === 'Бабл милк ти' ? (
           BABL_TI_SUBCATS.map(sub => {
             const group = shown.filter(d => (d.subcategory || '') === sub);
             if (!group.length) return null;
@@ -118,6 +159,8 @@ function HomeInner() {
           </div>
         )}
       </div>
+
+      <ScrollTopButton />
 
       {/* Кнопка корзины */}
       <div className="fixed bottom-0 left-0 right-0 z-20 max-w-[440px] mx-auto px-[14px] pb-[14px] pt-[6px] pointer-events-none">

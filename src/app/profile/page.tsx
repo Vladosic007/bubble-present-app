@@ -4,8 +4,19 @@ import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft, IconCircleCheck, IconToolsKitchen2, IconMoped, IconRefresh,
   IconUserEdit, IconGift, IconBell, IconMessageCircle, IconChevronRight, IconCup,
+  IconPhone, IconBrandTelegram, IconX, IconBrandVk,
 } from '@tabler/icons-react';
 import { useCartStore } from '../../store/cartStore';
+import { SUPPORT_PHONE, SUPPORT_TG } from '../../lib/paymentConfig';
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
 
 type HistoryOrder = { id: number; status: string; order_type: string; items: string; total: number; created_at: string };
 
@@ -27,6 +38,34 @@ export default function ProfilePage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [history, setHistory] = useState<HistoryOrder[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [notifState, setNotifState] = useState<'default' | 'granted' | 'denied' | 'unsupported'>('default');
+  const [notifBusy, setNotifBusy] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) { setNotifState('unsupported'); return; }
+    setNotifState(Notification.permission as any);
+  }, []);
+
+  const enablePush = async () => {
+    setNotifBusy(true);
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifState(perm as any);
+      if (perm !== 'granted') { setNotifBusy(false); return; }
+      await navigator.serviceWorker.register('/sw.js').catch(() => {});
+      const reg = await navigator.serviceWorker.ready;
+      const keyRes = await fetch('/api/push/public-key').then(r => r.json());
+      if (keyRes.key) {
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyRes.key) });
+        await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: localStorage.getItem('bubble_user_phone'), subscription: sub }) });
+      }
+      setTimeout(() => setNotifOpen(false), 900);
+    } catch { /* тихо */ }
+    setNotifBusy(false);
+  };
 
   useEffect(() => {
     try { setName(localStorage.getItem('bubble_user_name') || ''); setPhone(localStorage.getItem('bubble_user_phone') || ''); } catch {}
@@ -96,8 +135,8 @@ export default function ProfilePage() {
         {[
           { icon: <IconUserEdit size={19} className="text-muted" />, label: 'Мои данные и адреса', onClick: () => router.push('/profile/info') },
           { icon: <IconGift size={19} className="text-muted" />, label: 'День рождения', right: <span className="text-[12px] text-muted">подарок</span>, onClick: () => router.push('/profile/info') },
-          { icon: <IconBell size={19} className="text-muted" />, label: 'Уведомления', onClick: () => {} },
-          { icon: <IconMessageCircle size={19} className="text-muted" />, label: 'Связаться с кофейней', onClick: () => { window.location.href = 'tel:+79281265120'; } },
+          { icon: <IconBell size={19} className="text-muted" />, label: 'Уведомления', right: <span className="text-[12px] text-muted">{notifState === 'granted' ? 'включены' : notifState === 'denied' ? 'выключены' : ''}</span>, onClick: () => setNotifOpen(true) },
+          { icon: <IconMessageCircle size={19} className="text-muted" />, label: 'Связаться с кофейней', onClick: () => setContactOpen(true) },
         ].map((r, i, a) => (
           <button key={r.label} onClick={r.onClick} className={`w-full flex items-center gap-[10px] py-[12px] ${i < a.length - 1 ? 'border-b border-brd' : ''}`}>
             {r.icon}<span className="text-[14px] flex-1 text-left">{r.label}</span>
@@ -105,6 +144,50 @@ export default function ProfilePage() {
           </button>
         ))}
       </div>
+
+      {/* Уведомления */}
+      {notifOpen && (
+        <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center px-[24px]" onClick={() => setNotifOpen(false)}>
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-[320px] bg-surface rounded-[18px] p-[20px] flex flex-col items-center gap-[12px] text-center">
+            <div className="w-[48px] h-[48px] rounded-full bg-accent/10 text-accent flex items-center justify-center"><IconBell size={24} /></div>
+            <div className="text-[15px] font-bold">Уведомления о заказе</div>
+            <div className="text-[12.5px] text-muted">Пришлём пуш, когда заказ примут, начнут готовить и когда он будет готов.</div>
+            {notifState === 'unsupported' ? (
+              <div className="text-[12px] text-muted">На этом устройстве пуши не поддерживаются. Добавь приложение на экран «Домой» и попробуй снова.</div>
+            ) : notifState === 'granted' ? (
+              <div className="text-[13px] font-semibold text-[#1C7A3D]">✓ Уведомления включены</div>
+            ) : notifState === 'denied' ? (
+              <div className="text-[12px] text-muted">Уведомления отключены в настройках браузера. Включи их для сайта вручную.</div>
+            ) : (
+              <button onClick={enablePush} disabled={notifBusy} className="h-[44px] w-full bg-accent text-cream rounded-[12px] font-bold text-[13px] disabled:opacity-60">{notifBusy ? 'Включаем…' : 'Включить уведомления'}</button>
+            )}
+            <button onClick={() => setNotifOpen(false)} className="text-[12px] text-muted">Закрыть</button>
+          </div>
+        </div>
+      )}
+
+      {/* Связаться с кофейней */}
+      {contactOpen && (
+        <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center px-[24px]" onClick={() => setContactOpen(false)}>
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-[320px] bg-surface rounded-[18px] p-[20px] flex flex-col gap-[10px]">
+            <div className="flex items-center justify-between">
+              <div className="text-[15px] font-bold">Связаться с нами</div>
+              <button onClick={() => setContactOpen(false)} className="text-muted active:scale-90"><IconX size={20} /></button>
+            </div>
+            <a href={`tel:${SUPPORT_PHONE}`} className="flex items-center gap-[10px] bg-tint rounded-[12px] px-[12px] py-[11px] active:scale-[0.99]">
+              <IconPhone size={19} className="text-accent" /><span className="text-[13px] font-semibold flex-1">Позвонить</span><span className="text-[12px] text-muted">{SUPPORT_PHONE}</span>
+            </a>
+            {SUPPORT_TG && (
+              <a href={`https://t.me/${SUPPORT_TG}`} target="_blank" rel="noreferrer" className="flex items-center gap-[10px] bg-tint rounded-[12px] px-[12px] py-[11px] active:scale-[0.99]">
+                <IconBrandTelegram size={19} className="text-accent" /><span className="text-[13px] font-semibold flex-1">Telegram</span><span className="text-[12px] text-muted">@{SUPPORT_TG}</span>
+              </a>
+            )}
+            <a href="https://vk.com/bubblepresent" target="_blank" rel="noreferrer" className="flex items-center gap-[10px] bg-tint rounded-[12px] px-[12px] py-[11px] active:scale-[0.99]">
+              <IconBrandVk size={19} className="text-accent" /><span className="text-[13px] font-semibold flex-1">ВКонтакте</span><IconChevronRight size={16} className="text-lav-soft" />
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

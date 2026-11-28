@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isFridayDeliveryPromoActive, FRIDAY_PROMO_MULTIPLIER } from '@/lib/promoConfig';
 import { normalizePhone } from '@/lib/phone';
-import { itemPrice, parseOptionsFromName } from '@/lib/pricing';
+import { itemPrice, parseOptionsFromName, isClassicCategory, CLASSIC_SERVICE_FEE, CLASSIC_MIN_ITEMS } from '@/lib/pricing';
 
 // Максимум суммарной скидки — 50% (кофейня не работает в минус). См. [[order-total-floor]].
 const FLOOR_FRACTION = 0.5;
@@ -37,6 +37,8 @@ type CalcResult = {
   total: number;
   appliedPromo: { id: string; used_count: number } | null;
   unmatched?: string[];  // позиции, для которых не нашли цену в базе (заказ отклоняется)
+  allClassic?: boolean;  // все позиции — классика (чай/кофе/какао)
+  itemCount?: number;    // суммарное число напитков
 };
 
 // Пересчёт суммы заказа на сервере (защита от подмены цены).
@@ -82,6 +84,8 @@ async function calcTotal(
   let fullTotal = 0;   // без скидок — для потолка 50%
   let subtotal = 0;    // с акциями и промокодом
   let promoWasApplied = false;
+  let itemCount = 0;
+  let allClassic = true;
   const unmatched: string[] = [];
   for (const it of items) {
     const cleanName = normalize((it.name || '').replace(/\s*\(.+/, ''));
@@ -92,6 +96,8 @@ async function calcTotal(
       unmatched.push(String(it.name || '?'));
       continue;
     }
+    itemCount += (it.qty || 1);
+    if (!isClassicCategory(base.category)) allClassic = false;
 
     // Полная цена позиции считается РОВНО как на клиенте (pricing.ts): размер L из price_l,
     // сырная шапка +15, 2X +80 — всё из названия «(+ …)».
@@ -128,7 +134,7 @@ async function calcTotal(
   if (subtotal < floorTotal) {
     console.warn(`calcTotal: итог ${subtotal}₽ ниже пола ${floorTotal}₽ (полная ${fullTotal}₽) — поджимаю. promo=${promo?.code || '-'}`);
   }
-  return { total, appliedPromo };
+  return { total, appliedPromo, allClassic, itemCount };
 }
 
 function promoMatchesItem(appliesTo: string, slug: string | undefined, category: string | undefined, cleanName: string): boolean {
@@ -146,7 +152,7 @@ function promoMatchesItem(appliesTo: string, slug: string | undefined, category:
 
 export async function POST(req: Request) {
   try {
-    const { customer_name, phone, address, items, order_type, order_time, isTest, promo_code, source, boss_key, client_token } = await req.json();
+    const { customer_name, phone, address, items, order_type, order_time, isTest, promo_code, source, boss_key, client_token, payment_method, prepay } = await req.json();
 
     // Минимальная валидация
     if (!phone || !items || !order_type) {
@@ -212,6 +218,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'bad_phone', message: 'Введи реальный номер телефона' }, { status: 400 });
     }
 
+    // 🚫 БЛОКИРОВКА ЗА НЕЯВКУ: если номер или адрес в бане — не создаём заказ.
+    if (!reallyTest) {
+      const addrNorm = (address || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const { data: blocksData } = await supabaseAdmin.from('blocks').select('phone, address, kind').eq('active', true);
+      const hit = (blocksData || []).find((b: any) =>
+        (b.phone && b.phone === cleanPhone) ||
+        (b.address && addrNorm && String(b.address).trim().toLowerCase().replace(/\s+/g, ' ') === addrNorm)
+      );
+      if (hit) {
+        return NextResponse.json({
+          error: 'blocked',
+          permanent: hit.kind === 'perm',
+          message: hit.kind === 'perm'
+            ? 'Этот номер/адрес заблокирован. Заказ оформить нельзя.'
+            : 'Доступ временно ограничён из-за неявки на доставку. Напишите в поддержку, чтобы снять блокировку.',
+        }, { status: 403 });
+      }
+    }
+
     // Источник трафика (откуда пришёл клиент). Чистим и ограничиваем длину.
     const cleanSource = (source && typeof source === 'string')
       ? source.toLowerCase().replace(/[^a-z0-9_\-]/g, '').slice(0, 40) || 'direct'
@@ -244,8 +269,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'bad_total', message: 'Некорректная сумма заказа' }, { status: 400 });
     }
 
-    // В тестовом режиме заказ сразу "принят" (без оплаты) — только для владельца
-    const initialStatus = reallyTest ? 'accepted' : 'pending_payment';
+    // 🧾 КЛАССИКА: заказ только из чая/кофе/какао на доставку — минимум 2 напитка + сервисный сбор.
+    let finalTotal = serverTotal;
+    if (order_type === 'delivery' && calc.allClassic) {
+      if ((calc.itemCount || 0) < CLASSIC_MIN_ITEMS) {
+        return NextResponse.json({ error: 'classic_min', message: `Доставка классики — от ${CLASSIC_MIN_ITEMS} напитков.` }, { status: 400 });
+      }
+      finalTotal += CLASSIC_SERVICE_FEE;
+    }
+
+    // Способ оплаты: наличные | перевод. Предоплата переводом (с чеком) → заказ ждёт чек;
+    // остальное (наличные / перевод по факту / тест) → сразу «принят» и уходит баристам.
+    const pm: 'cash' | 'transfer' = payment_method === 'transfer' ? 'transfer' : 'cash';
+    const isPrepay = pm === 'transfer' && !!prepay;
+    const initialStatus = (reallyTest || !isPrepay) ? 'accepted' : 'pending_payment';
 
     const { data, error } = await supabaseAdmin
       .from('orders')
@@ -255,13 +292,14 @@ export async function POST(req: Request) {
           phone,
           address: address || '',
           items: typeof items === 'string' ? items : JSON.stringify(items),
-          total: serverTotal,
+          total: finalTotal,
           order_type,
           order_time: order_time || null,
           status: initialStatus,
           vk_notified: reallyTest ? true : false,
           source: cleanSource,
           client_token: cleanToken,
+          payment_method: pm,
         },
       ])
       .select();
@@ -285,8 +323,9 @@ export async function POST(req: Request) {
       }
     }
 
-    // Тестовый заказ — сразу шлём в ВК (без оплаты). Только для владельца.
-    if (reallyTest) {
+    // «Принят» (наличные / перевод по факту / тест): шлём баристам — ASAP сразу,
+    // «ко времени» отправит планировщик. Предоплата переводом ждёт чек (/pay → confirm).
+    if (initialStatus === 'accepted' && !order_time) {
       const base = process.env.NEXT_PUBLIC_APP_URL || 'https://www.bubblepresent.ru';
       await fetch(`${base}/api/vk-notify`, {
         method: 'POST',
@@ -295,7 +334,10 @@ export async function POST(req: Request) {
       }).catch(() => {});
     }
 
-    return NextResponse.json({ id: orderId, created_at: data[0].created_at, total: serverTotal, isTest: reallyTest });
+    return NextResponse.json({
+      id: orderId, created_at: data[0].created_at, total: finalTotal,
+      isTest: reallyTest, status: initialStatus, payment_method: pm, prepay: isPrepay,
+    });
   } catch (e) {
     console.error('Ошибка order/create:', e);
     return NextResponse.json({ error: 'server error' }, { status: 500 });

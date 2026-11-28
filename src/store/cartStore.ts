@@ -3,14 +3,15 @@ import { persist } from 'zustand/middleware';
 
 // === ТИПЫ ДАННЫХ ===
 export interface CartItem {
-  cartItemId: string; 
-  id: number;         
+  cartItemId: string;
+  id: number;
   name: string;
   price: number;
   quantity: number;
   img: string;
   size: string;
   toppings: string[];
+  category?: string;  // категория напитка (для правила «только классика»)
 }
 
 interface CartState {

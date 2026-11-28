@@ -3,16 +3,17 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft, IconCup, IconMinus, IconPlus, IconTrash, IconCake, IconCookie,
-  IconUser, IconTicket, IconChevronRight, IconQrcode, IconCash, IconClock, IconMapPin,
+  IconUser, IconTicket, IconChevronRight, IconQrcode, IconCash, IconClock, IconMapPin, IconBan,
 } from '@tabler/icons-react';
 import { useCartStore } from '../../store/cartStore';
 import { getOrderToken, resetOrderToken } from '../../lib/orderToken';
 import { formatPhoneDigits, extractPhoneDigits, handlePhoneInput } from '../../lib/phone';
 import AddressMapPicker from '../../components/AddressMapPicker';
 import { DEV_DESSERTS, type Dessert } from '../../lib/devSeed';
-import { PAYMENT_MODE } from '../../lib/paymentConfig';
+import { isClassicCategory, CLASSIC_SERVICE_FEE, CLASSIC_MIN_ITEMS } from '../../lib/pricing';
+import { SUPPORT_PHONE, SUPPORT_TG } from '../../lib/paymentConfig';
 
-type Pay = 'sbp' | 'cash';
+type Pay = 'cash' | 'transfer';
 
 export default function CartPage() {
   const router = useRouter();
@@ -33,8 +34,10 @@ export default function CartPage() {
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
   const [promoMsg, setPromoMsg] = useState('');
 
-  const [pay, setPay] = useState<Pay>('sbp');
+  const [pay, setPay] = useState<Pay>('cash');
+  const [transferWhen, setTransferWhen] = useState<'now' | 'later'>('now');
   const [busy, setBusy] = useState(false);
+  const [blockedMsg, setBlockedMsg] = useState('');
 
   useEffect(() => {
     try {
@@ -50,6 +53,13 @@ export default function CartPage() {
   const subtotal = items.reduce((s, it: any) => s + (it.price || 0) * (it.quantity || 0), 0);
   const total = useMemo(() => promo ? Math.round(subtotal * (1 - promo.discount / 100)) : subtotal, [subtotal, promo]);
   const hasDessert = items.some((it: any) => String(it.id).startsWith('90') || /чизкейк|печенье|маффин|тарт|эклер/i.test(it.name || ''));
+
+  // «Только классика» (чай/кофе/какао) на доставку: минимум 2 напитка + сервисный сбор
+  const itemCount = items.reduce((s, it: any) => s + (it.quantity || 0), 0);
+  const classicOnly = items.length > 0 && items.every((it: any) => isClassicCategory(it.category));
+  const classicDelivery = orderType === 'delivery' && classicOnly;
+  const serviceFee = classicDelivery ? CLASSIC_SERVICE_FEE : 0;
+  const grandTotal = total + serviceFee;
 
   const addDessert = (d: Dessert) => {
     addItem({ cartItemId: `dessert-${d.slug}`, id: d.id as any, name: d.name, price: d.price, quantity: 1, img: d.image || '', size: '', toppings: [] } as any);
@@ -88,7 +98,10 @@ export default function CartPage() {
     if (!name.trim() || !phone.trim() || (orderType === 'delivery' && !address.trim())) {
       setEditData(true); alert('Заполни имя, телефон' + (orderType === 'delivery' ? ' и адрес' : '')); return;
     }
-    if (pay === 'cash') { alert('Оплата наличными — скоро. Пока доступна оплата онлайн (СБП/карта).'); return; }
+    if (classicDelivery && itemCount < CLASSIC_MIN_ITEMS) {
+      alert(`Доставка классики (чай/кофе/какао) — от ${CLASSIC_MIN_ITEMS} напитков. Добавь ещё или возьми самовывоз.`); return;
+    }
+    const prepay = pay === 'transfer' && transferWhen === 'now';
     setBusy(true);
     try {
       const formatted = items.map((it: any) => ({ name: it.name, qty: it.quantity, price: it.price }));
@@ -101,33 +114,25 @@ export default function CartPage() {
           promo_code: promo?.code || null,
           source: (typeof window !== 'undefined' && localStorage.getItem('bubble_source')) || 'direct',
           client_token: getOrderToken(),
+          payment_method: pay, prepay,
         }),
       });
       const cd = await createRes.json();
+      if (createRes.status === 403 && cd.error === 'blocked') { setBlockedMsg(cd.message || 'Доступ ограничён'); setBusy(false); return; }
       if (!createRes.ok || !cd.id) { alert(cd.message || 'Не удалось создать заказ'); setBusy(false); return; }
 
-      // ВРЕМЕННО (смена банка): перевод по СБП — уводим на экран реквизитов + загрузки чека.
-      // client_token тут НЕ сбрасываем — он нужен на /pay для авторизации загрузки чека.
-      if (PAYMENT_MODE === 'sbp_manual') {
+      if (prepay) {
+        // Перевод заранее → экран реквизитов + загрузка чека. Токен НЕ сбрасываем (нужен на /pay).
         addActiveOrder(cd.id, 'pending_payment', new Date(cd.created_at).getTime());
         clearCart();
         router.push(`/pay/${cd.id}`);
         return;
       }
 
-      const payRes = await fetch('/api/payment', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: cd.id, items: formatted, email: email.trim(), description: `Заказ #${cd.id} bubble present` }),
-      });
-      const pd = await payRes.json();
-      if (pd.confirmation_url) {
-        addActiveOrder(cd.id, 'pending_payment', new Date(cd.created_at).getTime());
-        clearCart(); resetOrderToken();
-        window.location.href = pd.confirmation_url;
-      } else {
-        alert('Не удалось запустить оплату. Попробуй ещё раз.');
-        setBusy(false);
-      }
+      // Наличные / перевод по факту → заказ уже принят, уходит баристам. Открываем статус.
+      addActiveOrder(cd.id, 'accepted', new Date(cd.created_at).getTime());
+      clearCart(); resetOrderToken();
+      router.push(`/order/${cd.id}`);
     } catch { alert('Ошибка оформления'); setBusy(false); }
   };
 
@@ -242,18 +247,51 @@ export default function CartPage() {
       )}
 
       {/* Способ оплаты */}
-      <div className="flex gap-[8px] mb-[14px]">
-        <button onClick={() => setPay('sbp')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'sbp' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconQrcode size={16} className={pay === 'sbp' ? 'text-accent' : ''} />{PAYMENT_MODE === 'sbp_manual' ? 'Перевод по СБП' : 'СБП / карта'}</button>
-        <button onClick={() => setPay('cash')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'cash' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconCash size={16} />Наличные</button>
+      <div className="mb-[14px]">
+        <div className="flex gap-[8px]">
+          <button onClick={() => setPay('cash')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'cash' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconCash size={16} className={pay === 'cash' ? 'text-accent' : ''} />Наличные</button>
+          <button onClick={() => setPay('transfer')} className={`flex-1 flex items-center justify-center gap-[6px] py-[11px] rounded-[12px] text-[12px] font-bold ${pay === 'transfer' ? 'bg-surface border-[1.5px] border-accent text-ink' : 'bg-surface border border-brd text-muted'}`}><IconQrcode size={16} className={pay === 'transfer' ? 'text-accent' : ''} />Перевод</button>
+        </div>
+        {pay === 'transfer' ? (
+          <>
+            <div className="flex gap-[8px] mt-[8px]">
+              <button onClick={() => setTransferWhen('now')} className={`flex-1 py-[9px] rounded-[10px] text-[12px] font-bold ${transferWhen === 'now' ? 'bg-accent text-cream' : 'bg-tint text-muted'}`}>Оплатить сейчас</button>
+              <button onClick={() => setTransferWhen('later')} className={`flex-1 py-[9px] rounded-[10px] text-[12px] font-bold ${transferWhen === 'later' ? 'bg-accent text-cream' : 'bg-tint text-muted'}`}>По факту</button>
+            </div>
+            <div className="text-[11px] text-muted mt-[6px] ml-[2px]">{transferWhen === 'now' ? 'Переведёшь по СБП и приложишь чек на следующем шаге.' : 'Переведёшь по СБП при получении заказа.'}</div>
+          </>
+        ) : (
+          <div className="text-[11px] text-muted mt-[6px] ml-[2px]">Оплата наличными при получении.</div>
+        )}
       </div>
 
-      {/* Итог + оплатить */}
+      {/* Итог + оформить */}
       <div className="fixed bottom-0 left-0 right-0 max-w-[440px] mx-auto px-[14px] pb-[14px] pt-[6px] bg-base/95 backdrop-blur">
+        {serviceFee > 0 && (
+          <div className="flex items-center justify-between text-[11px] text-muted mb-[6px] px-[2px]">
+            <span>Доставка классики (сервисный сбор)</span><span>+{serviceFee} ₽</span>
+          </div>
+        )}
         <button onClick={checkout} disabled={busy} className="w-full flex items-center justify-between bg-accent text-cream rounded-[14px] px-[16px] py-[14px] text-[15px] font-bold active:scale-[0.99] disabled:opacity-60 shadow-[0_8px_24px_rgba(92,69,145,0.35)]">
-          <span>{busy ? 'Оформляем…' : PAYMENT_MODE === 'sbp_manual' ? 'К оплате по СБП' : 'Оплатить'}</span>
-          <span>{total} ₽{promo && <span className="text-[12px] text-cream/60 line-through ml-[6px]">{subtotal}</span>}</span>
+          <span>{busy ? 'Оформляем…' : 'Оформить заказ'}</span>
+          <span>{grandTotal} ₽{promo && <span className="text-[12px] text-cream/60 line-through ml-[6px]">{subtotal}</span>}</span>
         </button>
       </div>
+
+      {/* Блокировка за неявку */}
+      {blockedMsg && (
+        <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center px-[24px]" onClick={() => setBlockedMsg('')}>
+          <div onClick={e => e.stopPropagation()} className="w-full max-w-[320px] bg-surface rounded-[18px] p-[20px] flex flex-col items-center gap-[12px] text-center">
+            <div className="w-[48px] h-[48px] rounded-full bg-[#FBE9E7] text-[#C0392B] flex items-center justify-center"><IconBan size={24} /></div>
+            <div className="text-[14px] font-bold">Заказ недоступен</div>
+            <div className="text-[12.5px] text-muted">{blockedMsg}</div>
+            {SUPPORT_TG
+              ? <a href={`https://t.me/${SUPPORT_TG}`} target="_blank" rel="noreferrer" className="h-[44px] w-full bg-accent text-cream rounded-[12px] font-bold text-[13px] flex items-center justify-center">Написать в поддержку</a>
+              : <a href={`tel:${SUPPORT_PHONE}`} className="h-[44px] w-full bg-accent text-cream rounded-[12px] font-bold text-[13px] flex items-center justify-center">Позвонить в поддержку</a>}
+            <button onClick={() => setBlockedMsg('')} className="text-[12px] text-muted">Закрыть</button>
+          </div>
+        </div>
+      )}
 
       <AddressMapPicker open={mapOpen} onClose={() => setMapOpen(false)} onPick={(a) => setAddress(a)} />
     </div>

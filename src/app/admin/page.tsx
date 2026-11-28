@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   IconLock, IconReceipt, IconCup, IconFilter, IconTicket, IconPlus,
-  IconTrash, IconRefresh, IconCheck, IconX, IconPhoto, IconPencil, IconLoader2,
+  IconTrash, IconRefresh, IconCheck, IconX, IconPhoto, IconPencil, IconLoader2, IconBan,
 } from '@tabler/icons-react';
 
 // Сжатие фото напитка перед загрузкой
@@ -194,12 +194,13 @@ export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
   const [pin, setPin] = useState('');
   const [adminKey, setAdminKey] = useState('');
-  const [tab, setTab] = useState<'orders' | 'drinks' | 'toppings' | 'promos'>('orders');
+  const [tab, setTab] = useState<'orders' | 'drinks' | 'toppings' | 'promos' | 'blocks'>('orders');
 
   const [drinks, setDrinks] = useState<any[]>([]);
   const [toppings, setToppings] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [promocodes, setPromocodes] = useState<any[]>([]);
+  const [blocks, setBlocks] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [editDrink, setEditDrink] = useState<any | undefined>(undefined); // undefined=закрыто, null=новый, объект=правка
@@ -243,6 +244,8 @@ export default function AdminPage() {
     return () => clearInterval(poll);
   }, [authed, adminKey]);
 
+  useEffect(() => { if (authed && tab === 'blocks') fetchBlocks(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [authed, tab]);
+
   const setStatus = async (id: number, to: string) => {
     setOrders(os => os.map(o => o.id === id ? { ...o, status: to } : o));
     await fetch('/api/admin/order-status', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ orderId: id, status: to }) }).catch(() => {});
@@ -251,6 +254,19 @@ export default function AdminPage() {
   const confirmPayment = async (id: number) => {
     setOrders(os => os.map(o => o.id === id ? { ...o, status: 'accepted' } : o));
     await fetch('/api/admin/confirm-payment', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ orderId: id }) }).catch(() => {});
+  };
+  // «Не вышел на связь» — блокируем номер+адрес и отменяем заказ
+  const noShow = async (id: number) => {
+    if (!window.confirm('Клиент не вышел на связь? Заблокируем номер и адрес, заказ отменим.')) return;
+    const res = await fetch('/api/admin/no-show', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ orderId: id }) }).catch(() => null);
+    if (res && res.ok) { const j = await res.json(); setOrders(os => os.map(o => o.id === id ? { ...o, status: 'cancelled' } : o)); alert(j.kind === 'perm' ? 'Повторная неявка — заблокирован навсегда' : 'Заблокирован временно (снять можно во вкладке «Баны»)'); }
+  };
+  const fetchBlocks = async () => {
+    try { const res = await fetch('/api/admin/blocks', { headers: { 'x-admin-key': adminKey } }); if (res.ok) setBlocks((await res.json()).blocks || []); } catch {}
+  };
+  const unblock = async (id: number) => {
+    setBlocks(bs => bs.filter(b => b.id !== id));
+    await fetch('/api/admin/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey }, body: JSON.stringify({ id }) }).catch(() => {});
   };
   const toggleDrink = async (id: number, cur: boolean) => {
     setDrinks(ds => ds.map(d => d.id === id ? { ...d, is_active: !cur } : d));
@@ -307,6 +323,7 @@ export default function AdminPage() {
   const TABS: [typeof tab, string, React.ReactNode][] = [
     ['orders', 'Заказы', <IconReceipt size={16} key="o" />], ['drinks', 'Напитки', <IconCup size={16} key="d" />],
     ['toppings', 'Добавки', <IconFilter size={16} key="t" />], ['promos', 'Промокоды', <IconTicket size={16} key="p" />],
+    ['blocks', 'Баны', <IconBan size={16} key="b" />],
   ];
 
   return (
@@ -357,7 +374,10 @@ export default function AdminPage() {
                 {!done && !cancelled && !review && (
                   <div className="flex gap-[8px]">
                     {step && <button onClick={() => setStatus(o.id, step.to)} className="flex-1 flex items-center justify-center gap-[5px] h-[38px] bg-accent text-cream rounded-[10px] text-[12px] font-bold active:scale-95"><IconCheck size={15} />{step.label}</button>}
-                    <button onClick={() => { if (window.confirm('Отменить заказ?')) setStatus(o.id, 'cancelled'); }} className="w-[44px] h-[38px] bg-tint text-[#C0392B] rounded-[10px] flex items-center justify-center active:scale-90"><IconX size={16} /></button>
+                    {o.order_type === 'delivery' && ['ready_for_courier', 'on_the_way', 'delivering'].includes(o.status) && (
+                      <button onClick={() => noShow(o.id)} title="Не вышел на связь — бан" className="w-[44px] h-[38px] bg-[#FBE9E7] text-[#C0392B] rounded-[10px] flex items-center justify-center active:scale-90"><IconBan size={16} /></button>
+                    )}
+                    <button onClick={() => { if (window.confirm('Отменить заказ?')) setStatus(o.id, 'cancelled'); }} className="w-[44px] h-[38px] bg-tint text-muted rounded-[10px] flex items-center justify-center active:scale-90"><IconX size={16} /></button>
                   </div>
                 )}
               </div>
@@ -431,6 +451,26 @@ export default function AdminPage() {
             </div>
           ))}
         </>
+      )}
+
+      {/* БАНЫ */}
+      {tab === 'blocks' && (
+        <div className="flex flex-col gap-[8px]">
+          <div className="flex items-center justify-between mb-[2px]">
+            <span className="text-[12px] text-muted">Заблокированы за неявку</span>
+            <button onClick={fetchBlocks} className="flex items-center gap-[5px] text-[12px] text-accent font-semibold"><IconRefresh size={15} />Обновить</button>
+          </div>
+          {blocks.length === 0 ? <div className="text-center text-muted text-[13px] mt-[30px]">Никто не заблокирован</div> : blocks.map(b => (
+            <div key={b.id} className="bg-surface rounded-[12px] px-[12px] py-[10px] flex items-center gap-[10px]">
+              <div className="flex-1 min-w-0">
+                <div className="text-[13px] font-semibold">{b.phone || '—'} <span className={`text-[10px] px-[6px] py-[1px] rounded-full align-middle ${b.kind === 'perm' ? 'bg-[#FBE9E7] text-[#C0392B]' : 'bg-[#FFF4D6] text-[#9A6B00]'}`}>{b.kind === 'perm' ? 'навсегда' : 'временно'}</span></div>
+                {b.address && <div className="text-[11px] text-muted truncate">{b.address}</div>}
+                <div className="text-[11px] text-muted">{b.reason || 'неявка'} · неявок: {b.strikes || 1}</div>
+              </div>
+              <button onClick={() => unblock(b.id)} className="px-[12px] h-[34px] bg-tint text-accent rounded-[9px] text-[12px] font-bold active:scale-95 shrink-0">Разблокировать</button>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Форма напитка */}

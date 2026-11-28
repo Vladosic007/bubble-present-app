@@ -4,7 +4,7 @@ import { slugify } from '@/lib/translit';
 
 export const runtime = 'nodejs';
 
-const MAX_BYTES = 6 * 1024 * 1024; // 6 МБ
+const MAX_BYTES = 3 * 1024 * 1024; // 3 МБ (жёсткий лимит)
 
 function sniffImage(buf: Buffer): { ext: string; mime: string } | null {
   if (buf.length < 12) return null;

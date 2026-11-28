@@ -8,17 +8,14 @@ export const MENU_CHIPS = [
   { key: 'coffee', label: 'Бабл-кофе', href: '/?cat=coffee' },
   { key: 'matcha', label: 'Матча', href: '/?cat=matcha' },
   { key: 'lim', label: 'Лимонады', href: '/?cat=lim' },
-  { key: 'classic-coffee', label: 'Кофе', href: '/?cat=classic-coffee' },
-  { key: 'classic-tea', label: 'Чай', href: '/?cat=classic-tea' },
-  { key: 'cacao', label: 'Какао', href: '/?cat=cacao' },
-  { key: 'combo', label: 'Комбо', href: '/menu/combo' },
+  { key: 'classic', label: 'Классика', href: '/?cat=classic' },
   { key: 'desserts', label: 'Десерты', href: '/menu/desserts' },
 ];
 
-// Соответствие ключ-чипса ↔ название категории в БД
+// Соответствие ключ-чипса ↔ название категории в БД.
+// 'classic' — особый ключ: объединяет Чай/Кофе/Какао (обрабатывается на Главной отдельно).
 export const CHIP_TO_CATEGORY: Record<string, string> = {
   tea: 'Бабл милк ти', coffee: 'Бабл кофе', lim: 'Бабл лим', matcha: 'Бабл матча',
-  'classic-tea': 'Чай', 'classic-coffee': 'Кофе', cacao: 'Какао',
 };
 
 // Обратное: категория в БД → ключ-чипса (для построения ссылок и активного состояния)
