@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isFridayDeliveryPromoActive, FRIDAY_PROMO_MULTIPLIER } from '@/lib/promoConfig';
 import { normalizePhone } from '@/lib/phone';
 import { itemPrice, parseOptionsFromName, isClassicCategory, CLASSIC_SERVICE_FEE, CLASSIC_MIN_ITEMS } from '@/lib/pricing';
+import { appBaseUrl } from '@/lib/appUrl';
 
 // Максимум суммарной скидки — 50% (кофейня не работает в минус). См. [[order-total-floor]].
 const FLOOR_FRACTION = 0.5;
@@ -326,7 +327,7 @@ export async function POST(req: Request) {
     // «Принят» (наличные / перевод по факту / тест): шлём баристам — ASAP сразу,
     // «ко времени» отправит планировщик. Предоплата переводом ждёт чек (/pay → confirm).
     if (initialStatus === 'accepted' && !order_time) {
-      const base = process.env.NEXT_PUBLIC_APP_URL || 'https://www.bubblepresent.ru';
+      const base = appBaseUrl();
       await fetch(`${base}/api/vk-notify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

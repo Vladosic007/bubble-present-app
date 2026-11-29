@@ -1,4 +1,5 @@
 import { supabaseAdmin } from './supabaseAdmin';
+import { appBaseUrl } from './appUrl';
 
 // За сколько минут до времени заказа слать уведомление баристе
 const NOTIFY_BEFORE_MIN = 35;
@@ -17,6 +18,13 @@ export function startScheduler() {
   setInterval(autoCompleteStale, 5 * 60 * 1000);
 }
 
+// Один «тик» всех задач — для serverless (Vercel), дёргается из /api/cron.
+export async function runSchedulerTick() {
+  await checkScheduledOrders();
+  await cleanupAbandonedPending();
+  await autoCompleteStale();
+}
+
 // Текущее московское время в минутах от полуночи
 function nowMoscowMinutes(): number {
   const d = new Date();
@@ -25,7 +33,7 @@ function nowMoscowMinutes(): number {
 }
 
 async function sendVkNotify(orderId: number) {
-  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://www.bubblepresent.ru';
+  const base = appBaseUrl();
   await fetch(`${base}/api/vk-notify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

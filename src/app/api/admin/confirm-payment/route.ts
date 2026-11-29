@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { appBaseUrl } from '@/lib/appUrl';
 
 export const runtime = 'nodejs';
 
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     const order = updated[0];
     // ASAP — шлём баристам сразу; «ко времени» — отправит планировщик (как в вебхуке)
     if (!order.order_time) {
-      const base = process.env.NEXT_PUBLIC_APP_URL || 'https://www.bubblepresent.ru';
+      const base = appBaseUrl();
       await fetch(`${base}/api/vk-notify`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId }),
