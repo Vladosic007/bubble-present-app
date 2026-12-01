@@ -10,6 +10,9 @@ import { getOrderToken, resetOrderToken } from '../../lib/orderToken';
 import { formatPhoneDigits, extractPhoneDigits, handlePhoneInput } from '../../lib/phone';
 import AddressMapPicker from '../../components/AddressMapPicker';
 import { DEV_DESSERTS, type Dessert } from '../../lib/devSeed';
+
+// Десерты временно закончились — апселл в корзине скрыт. Вернуть: поставить true.
+const SHOW_DESSERT_UPSELL = false;
 import { isClassicCategory, CLASSIC_SERVICE_FEE, CLASSIC_MIN_ITEMS } from '../../lib/pricing';
 import { SUPPORT_PHONE, SUPPORT_TG } from '../../lib/paymentConfig';
 
@@ -186,7 +189,7 @@ export default function CartPage() {
       ))}
 
       {/* Допродажа десерта */}
-      {!hasDessert && (
+      {SHOW_DESSERT_UPSELL && !hasDessert && (
         <div className="bg-tint rounded-[14px] p-[12px] my-[14px]">
           <div className="text-[12px] font-bold text-accent mb-[8px]">Добавить десерт к заказу?</div>
           <div className="flex gap-[8px]">

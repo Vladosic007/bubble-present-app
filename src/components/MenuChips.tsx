@@ -9,7 +9,8 @@ export const MENU_CHIPS = [
   { key: 'matcha', label: 'Матча', href: '/?cat=matcha' },
   { key: 'lim', label: 'Лимонады', href: '/?cat=lim' },
   { key: 'classic', label: 'Классика', href: '/?cat=classic' },
-  { key: 'desserts', label: 'Десерты', href: '/menu/desserts' },
+  // Десерты временно скрыты (закончились). Вернуть — раскомментировать строку ниже.
+  // { key: 'desserts', label: 'Десерты', href: '/menu/desserts' },
 ];
 
 // Соответствие ключ-чипса ↔ название категории в БД.
