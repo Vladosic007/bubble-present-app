@@ -8,6 +8,22 @@ const RESTRICTED_CATEGORIES = new Set(['Азиатка']); // Десерты о�
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
+    if (searchParams.get('debug') === '1') {
+      let qErr: string | null = null, cnt: number | null = null;
+      try {
+        const { data, error } = await supabaseAdmin.from('drinks').select('id').eq('is_active', true).limit(1);
+        qErr = error ? error.message : null;
+        cnt = data ? data.length : null;
+      } catch (e) { qErr = 'throw: ' + String(e); }
+      return NextResponse.json({
+        hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+        hasKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+        keyLen: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').length,
+        keyPrefix: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').slice(0, 10),
+        urlHost: (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace('https://', '').slice(0, 14),
+        qErr, cnt,
+      });
+    }
     const category = searchParams.get('category');
     const bossKey = req.headers.get('x-boss-key');
     const isBoss = !!process.env.BOSS_PASSWORD && bossKey === process.env.BOSS_PASSWORD;
