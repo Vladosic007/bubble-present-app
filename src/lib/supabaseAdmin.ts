@@ -11,8 +11,10 @@ let _client: SupabaseClient | null = null;
 
 function getClient(): SupabaseClient {
   if (!_client) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
+    // Санитизация: вырезаем любые пробелы/переносы строк, которые могли попасть
+    // в значение при копировании ключа (ключи Supabase пробелов не содержат).
+    const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+    const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').replace(/\s+/g, '');
     _client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
