@@ -38,8 +38,9 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body.type === 'confirmation') {
-      // Строка подтверждения сообщества bubble present (фиксирована — один тенант).
-      return new Response('242024e6', { status: 200 });
+      // Строка подтверждения Callback API (сообщество bubble present, адрес на Vercel).
+      // ВК перегенерирует её при смене адреса сервера — тогда обновить тут.
+      return new Response('2cde0905', { status: 200 });
     }
 
     if (body.type === 'message_event') {
