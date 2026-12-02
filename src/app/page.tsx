@@ -66,12 +66,18 @@ function HomeInner() {
       <CosmicBg />
       <div className="relative z-10 max-w-[440px] mx-auto px-[14px] pt-[14px] pb-[96px]">
         {/* Шапка */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="flex items-center gap-[5px] text-[13px]"><IconMapPin size={17} className="text-accent" /> Таганрог</span>
-          <Link href="/profile" className="w-[34px] h-[34px] rounded-full bg-accent text-cream flex items-center justify-center font-bold text-[14px] active:scale-95 transition-transform">В</Link>
+        <div className="flex items-center justify-between mb-[12px]">
+          <span className="flex items-center gap-[5px] text-[12px] text-muted"><IconMapPin size={15} className="text-accent" /> Таганрог</span>
+          <Link href="/profile" className="w-[36px] h-[36px] rounded-full bg-accent text-cream flex items-center justify-center font-bold text-[14px] active:scale-95 transition-transform shadow-sm">В</Link>
         </div>
-        <div className="text-[19px] font-extrabold mb-[2px]">Bubble Present</div>
-        <div className="flex items-center gap-[5px] text-[12px] text-muted mb-[14px]">good drinks. good mood. <IconSparkles size={13} className="text-lavender" /></div>
+        <div className="flex items-center gap-[11px] mb-[16px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/bubblik.png" alt="Bubble Present" className="w-[46px] h-[46px] object-contain shrink-0 drop-shadow-[0_3px_8px_rgba(92,69,145,0.3)]" />
+          <div>
+            <div className="text-[21px] font-extrabold leading-[1.05]">Bubble Present</div>
+            <div className="flex items-center gap-[5px] text-[12px] text-muted">good drinks. good mood. <IconSparkles size={13} className="text-lavender" /></div>
+          </div>
+        </div>
 
         {/* Самовывоз / Доставка */}
         <div className="flex bg-surface rounded-[12px] p-[3px] mb-[16px] shadow-sm">

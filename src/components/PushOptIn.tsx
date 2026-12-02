@@ -70,15 +70,15 @@ export default function PushOptIn() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-[9998] w-[340px] max-w-[92vw] bg-white rounded-[18px] shadow-[0_8px_30px_rgba(255,0,140,0.25)] border border-[#FF008C]/20 p-[14px] flex items-center gap-[12px]">
-      <span className="text-[26px]">🔔</span>
-      <div className="flex flex-col flex-1">
-        <span className="font-['Benzin'] font-extrabold text-[11px] text-[#333] uppercase leading-tight">Уведомления о заказе</span>
-        <span className="font-['Arial'] font-bold text-[9px] text-[#949494]">Сообщим, когда заказ готов, и о бонусах 🪙</span>
+    <div className="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-[9998] w-[360px] max-w-[92vw] bg-surface rounded-[18px] shadow-[0_10px_30px_rgba(46,32,68,0.22)] border border-brd p-[14px] flex items-center gap-[12px]">
+      <div className="w-[42px] h-[42px] rounded-full bg-tint flex items-center justify-center shrink-0 text-[22px]">🔔</div>
+      <div className="flex flex-col flex-1 min-w-0">
+        <span className="font-extrabold text-[13px] text-ink leading-tight">Уведомления о заказе</span>
+        <span className="text-[11px] text-muted leading-snug mt-[1px]">Сообщим, когда заказ готов, и о бонусах 🪙</span>
       </div>
-      <div className="flex flex-col gap-[4px] shrink-0">
-        <button onClick={enable} disabled={busy} className="h-[30px] px-[12px] bg-gradient-to-r from-[#FF00EE] to-[#FF008C] text-white rounded-[10px] font-['Benzin'] font-extrabold text-[9px] uppercase active:scale-95 disabled:opacity-50">Включить</button>
-        <button onClick={dismiss} className="h-[20px] text-[#949494] font-['Arial'] font-bold text-[8px] uppercase">Позже</button>
+      <div className="flex flex-col gap-[6px] shrink-0">
+        <button onClick={enable} disabled={busy} className="h-[32px] px-[14px] bg-accent text-cream rounded-[10px] font-bold text-[12px] active:scale-95 disabled:opacity-50">Включить</button>
+        <button onClick={dismiss} className="text-muted font-semibold text-[11px] active:scale-95">Позже</button>
       </div>
     </div>
   );
