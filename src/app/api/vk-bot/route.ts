@@ -38,7 +38,8 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     if (body.type === 'confirmation') {
-      return new Response(process.env.VK_CONFIRMATION || '242024e6', { status: 200 });
+      // Строка подтверждения сообщества bubble present (фиксирована — один тенант).
+      return new Response('242024e6', { status: 200 });
     }
 
     if (body.type === 'message_event') {
